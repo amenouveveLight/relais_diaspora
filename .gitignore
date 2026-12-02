@@ -5,3 +5,30 @@ vendor/
 node_modules/
 dist/
 *.log
+
+# Dépendances et builds
+dev-dist/
+*.tsbuildinfo
+
+# Rapports de tests et couverture
+coverage/
+playwright-report/
+test-results/
+.phpunit.cache/
+.phpunit.result.cache
+
+# Bases locales
+*.sqlite
+*.sqlite3
+
+# Secrets et certificats
+*.pem
+*.key
+*.crt
+acme.json
+
+# Éditeurs et système
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
