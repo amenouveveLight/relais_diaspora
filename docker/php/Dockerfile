@@ -1,5 +1,5 @@
 FROM php:8.4-fpm-alpine
-
+RUN apk upgrade --no-cache
 RUN apk add --no-cache postgresql-dev libzip-dev icu-dev $PHPIZE_DEPS \
     && docker-php-ext-install pdo_pgsql pcntl bcmath intl zip \
     && pecl install redis \
