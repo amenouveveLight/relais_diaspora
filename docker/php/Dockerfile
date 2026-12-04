@@ -13,4 +13,5 @@ ARG GID=1000
 RUN addgroup -g ${GID} app && adduser -D -u ${UID} -G app app
 
 WORKDIR /var/www/html
+RUN mkdir -p /var/www/html/vendor && chown app:app /var/www/html /var/www/html/vendor
 USER app
