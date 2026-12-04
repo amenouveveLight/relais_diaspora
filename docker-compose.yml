@@ -4,6 +4,7 @@ services:
       context: ./docker/php
     volumes:
       - ./backend:/var/www/html
+      - vendor:/var/www/html/vendor
     env_file:
       - ./backend/.env
     depends_on:
@@ -50,6 +51,7 @@ services:
     restart: unless-stopped
     volumes:
       - ./backend:/var/www/html
+      - vendor:/var/www/html/vendor
     env_file:
       - ./backend/.env
     depends_on:
@@ -72,6 +74,7 @@ services:
     restart: unless-stopped
     volumes:
       - ./backend:/var/www/html
+      - vendor:/var/www/html/vendor
     env_file:
       - ./backend/.env
     depends_on:
@@ -120,3 +123,4 @@ networks:
 
 volumes:
   pgdata:
+  vendor:
