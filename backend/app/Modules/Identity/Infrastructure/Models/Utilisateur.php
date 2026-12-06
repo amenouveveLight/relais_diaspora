@@ -10,8 +10,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
 
+/**
+ * @property int $id_utilisateur
+ * @property string $nom
+ * @property string $pseudonyme
+ * @property string $email
+ * @property string $telephone
+ * @property Role $role
+ * @property StatutUtilisateur $statut
+ * @property Carbon $politique_acceptee_le
+ */
 class Utilisateur extends Authenticatable
 {
     use HasApiTokens;

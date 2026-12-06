@@ -4,6 +4,7 @@ namespace App\Modules\Identity\Application;
 
 use App\Modules\Identity\Domain\EtatOtp;
 use App\Modules\Identity\Domain\RegleOtp;
+use App\Modules\Identity\Domain\StatutUtilisateur;
 use App\Modules\Identity\Infrastructure\Models\Utilisateur;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,12 @@ final class VerifierOtp
     {
         $utilisateur = DB::transaction(function () use ($email, $code): ?Utilisateur {
             $utilisateur = Utilisateur::where('email', $email)->first();
-            $otp = $utilisateur?->codesOtp()
+
+            if ($utilisateur === null || $utilisateur->statut !== StatutUtilisateur::Actif) {
+                return null;
+            }
+
+            $otp = $utilisateur->codesOtp()
                 ->where('finalite', 'CONNEXION')
                 ->whereNull('utilise_le')
                 ->latest('id_otp')
@@ -44,7 +50,11 @@ final class VerifierOtp
                 return null;
             }
 
-            $otp->update(['utilise_le' => now()]);
+            // Réussite : on consomme ce code et tous les autres codes de connexion ouverts.
+            $utilisateur->codesOtp()
+                ->where('finalite', 'CONNEXION')
+                ->whereNull('utilise_le')
+                ->update(['utilise_le' => now()]);
 
             return $utilisateur;
 
