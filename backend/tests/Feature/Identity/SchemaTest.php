@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Identity\Domain\Role;
+use App\Modules\Identity\Domain\StatutUtilisateur;
 use App\Modules\Identity\Infrastructure\Models\Utilisateur;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +30,11 @@ function idUtilisateur(): int
 
 it('refuse un rôle inconnu', function () {
     expect(fn () => DB::table('utilisateurs')->insert(ligneUtilisateur(['role' => 'PIRATE'])))
+        ->toThrow(QueryException::class);
+});
+
+it('refuse un statut inconnu', function () {
+    expect(fn () => DB::table('utilisateurs')->insert(ligneUtilisateur(['statut' => 'INACTIF'])))
         ->toThrow(QueryException::class);
 });
 
@@ -78,4 +85,20 @@ it('ne sérialise jamais les contacts par défaut', function () {
     $donnees = Utilisateur::factory()->make()->toArray();
 
     expect($donnees)->not->toHaveKeys(['nom', 'email', 'telephone', 'mot_de_passe']);
+});
+
+it('accepte en base chaque valeur de l\'enum StatutUtilisateur', function () {
+    foreach (StatutUtilisateur::cases() as $statut) {
+        $utilisateur = Utilisateur::factory()->create(['statut' => $statut]);
+
+        expect($utilisateur->fresh()->statut)->toBe($statut);
+    }
+});
+
+it('accepte en base chaque valeur de l\'enum Role', function () {
+    foreach (Role::cases() as $role) {
+        $utilisateur = Utilisateur::factory()->create(['role' => $role]);
+
+        expect($utilisateur->fresh()->role)->toBe($role);
+    }
 });
