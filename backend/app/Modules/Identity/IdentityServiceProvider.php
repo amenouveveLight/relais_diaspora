@@ -2,6 +2,8 @@
 
 namespace App\Modules\Identity;
 
+use App\Modules\Identity\Application\Ports\EnvoyeurCodeOtp;
+use App\Modules\Identity\Infrastructure\Notifications\EnvoyeurOtpLog;
 use App\Modules\Shared\ModuleServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -15,6 +17,13 @@ final class IdentityServiceProvider extends ModuleServiceProvider
         return __DIR__;
     }
 
+    public function register(): void
+    {
+        parent::register();
+
+        $this->app->bind(EnvoyeurCodeOtp::class, EnvoyeurOtpLog::class);
+    }
+
     public function boot(): void
     {
         parent::boot();
@@ -22,6 +31,11 @@ final class IdentityServiceProvider extends ModuleServiceProvider
         RateLimiter::for('otp', fn (Request $request) => [
             Limit::perMinute(5)->by('otp:'.Str::lower((string) $request->input('email'))),
             Limit::perMinute(20)->by('otp-ip:'.$request->ip()),
+        ]);
+
+        RateLimiter::for('otp-demande', fn (Request $request) => [
+            Limit::perHour(3)->by('otp-demande:'.Str::lower((string) $request->input('email'))),
+            Limit::perHour(10)->by('otp-demande-ip:'.$request->ip()),
         ]);
     }
 }
