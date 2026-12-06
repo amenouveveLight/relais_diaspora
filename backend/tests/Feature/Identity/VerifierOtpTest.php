@@ -1,8 +1,13 @@
 <?php
 
 use App\Modules\Identity\Infrastructure\Models\Utilisateur;
+use Illuminate\Support\Facades\Cache;
 
 const URL_VERIFIER_OTP = '/api/v1/otp/verify';
+
+beforeEach(function () {
+    Cache::flush();
+});
 
 it('refuse un code faux avec un message générique', function () {
 
