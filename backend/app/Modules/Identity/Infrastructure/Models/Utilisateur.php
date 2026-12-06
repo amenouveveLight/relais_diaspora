@@ -6,11 +6,23 @@ use App\Modules\Identity\Domain\Role;
 use App\Modules\Identity\Domain\StatutUtilisateur;
 use App\Modules\Identity\Infrastructure\Database\Factories\UtilisateurFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
 
+/**
+ * @property int $id_utilisateur
+ * @property string $nom
+ * @property string $pseudonyme
+ * @property string $email
+ * @property string $telephone
+ * @property Role $role
+ * @property StatutUtilisateur $statut
+ * @property Carbon $politique_acceptee_le
+ */
 class Utilisateur extends Authenticatable
 {
     use HasApiTokens;
@@ -60,6 +72,12 @@ class Utilisateur extends Authenticatable
     public function profilIntervenant(): HasOne
     {
         return $this->hasOne(ProfilIntervenant::class, 'utilisateur_id', 'id_utilisateur');
+    }
+
+    /** @return HasMany<CodeOtp, $this> */
+    public function codesOtp(): HasMany
+    {
+        return $this->hasMany(CodeOtp::class, 'utilisateur_id', 'id_utilisateur');
     }
 
     protected static function newFactory(): UtilisateurFactory
