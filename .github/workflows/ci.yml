@@ -44,6 +44,34 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: relais_test
+          POSTGRES_USER: relais_ci
+          POSTGRES_PASSWORD: relais_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U relais_ci -d relais_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432 
+      DB_USERNAME: relais_ci
+      DB_PASSWORD: relais_ci
+      REDBIS_HOST: 127.0.0.1
     defaults:
       run:
         working-directory: backend
