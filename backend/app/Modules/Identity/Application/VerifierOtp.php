@@ -18,7 +18,7 @@ final class VerifierOtp
             $utilisateur = Utilisateur::where('email', $email)->first();
             $otp = $utilisateur?->codesOtp()
                 ->where('finalite', 'CONNEXION')
-                ->whereNull('utilise_Le')
+                ->whereNull('utilise_le')
                 ->latest('id_otp')
                 ->lockForUpdate()
                 ->first();
