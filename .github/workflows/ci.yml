@@ -48,9 +48,9 @@ jobs:
       postgres:
         image: postgres:18
         env:
-          POSTGRES_DB: $relais_test
-          POSTGRES_USER: $relais_ci
-          POSTGRES_PASSWORD: $relais_ci
+          POSTGRES_DB: relais_test
+          POSTGRES_USER: relais_ci
+          POSTGRES_PASSWORD: relais_ci
         ports:
           - 5432:5432
         options: >-
