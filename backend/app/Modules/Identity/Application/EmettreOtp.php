@@ -10,16 +10,14 @@ use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
-final class DemanderOtp
+final class EmettreOtp
 {
     public function __construct(private readonly EnvoyeurCodeOtp $envoyeur) {}
 
-    /** Ne révèle jamais si le compte existe : retourne toujours sans erreur. */
-    public function executer(string $email): void
+    /** À n'appeler que pour un utilisateur déjà authentifié par mot de passe. */
+    public function executer(Utilisateur $utilisateur): void
     {
-        $utilisateur = Utilisateur::where('email', $email)->first();
-
-        if ($utilisateur === null || $utilisateur->statut !== StatutUtilisateur::Actif) {
+        if ($utilisateur->statut !== StatutUtilisateur::Actif) {
             return;
         }
 
