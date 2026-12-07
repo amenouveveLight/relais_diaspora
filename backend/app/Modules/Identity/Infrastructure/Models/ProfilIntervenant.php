@@ -6,7 +6,16 @@ use App\Modules\Identity\Domain\StatutValidation;
 use App\Modules\Identity\Domain\TypeIntervenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id_profil
+ * @property int $utilisateur_id
+ * @property TypeIntervenant $type_intervenant
+ * @property StatutValidation $statut_validation
+ * @property int|null $valide_par
+ * @property Carbon|null $valide_le
+ */
 class ProfilIntervenant extends Model
 {
     public $timestamps = false;

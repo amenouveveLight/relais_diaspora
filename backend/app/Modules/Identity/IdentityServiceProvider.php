@@ -37,5 +37,14 @@ final class IdentityServiceProvider extends ModuleServiceProvider
             Limit::perHour(3)->by('otp-demande:'.Str::lower((string) $request->input('email'))),
             Limit::perHour(10)->by('otp-demande-ip:'.$request->ip()),
         ]);
+
+        RateLimiter::for('connexion', fn (Request $request) => [
+            Limit::perMinute(5)->by('connexion:'.Str::lower((string) $request->input('email'))),
+            Limit::perMinute(20)->by('connexion-ip:'.$request->ip()),
+        ]);
+
+        RateLimiter::for('inscription', fn (Request $request) => [
+            Limit::perHour(10)->by('inscription-ip:'.$request->ip()),
+        ]);
     }
 }
