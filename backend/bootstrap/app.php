@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\identity\Http\Middleware\ExigerRole;
 use App\Modules\Shared\Http\Middleware\ForcerReponseJson;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [ForcerReponseJson::class]);
+        $middleware->alias(['role' => ExigerRole::class]);
     })
 
     ->withExceptions(function (Exceptions $exceptions): void {
