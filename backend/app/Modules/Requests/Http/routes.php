@@ -12,4 +12,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('demandes/{demande}/offres', [OffreController::class, 'store'])->middleware('role:INTERVENANT');
     Route::get('demandes/{demande}/offres', [OffreController::class, 'index'])->middleware('role:CLIENT');
     Route::post('offres/{offre}/accepter', [OffreController::class, 'accepter'])->middleware('role:CLIENT');
+    Route::get('demandes/{demande}', [DemandeController::class, 'show']);
 });
