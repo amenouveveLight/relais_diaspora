@@ -8,4 +8,10 @@ enum TypeDemande: string
     case Service = 'SERVICE';
     case Maison = 'MAISON';
     case Construction = 'CONSTRUCTION';
+
+    /** Une course doit porter un budget plafond. */
+    public function exigeBudget(): bool
+    {
+        return $this === self::Course;
+    }
 }
