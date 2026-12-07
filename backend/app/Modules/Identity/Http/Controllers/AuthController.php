@@ -4,13 +4,11 @@ namespace App\Modules\Identity\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Identity\Application\Connecter;
-use App\Modules\Identity\Application\DemanderOtp;
 use App\Modules\Identity\Application\Inscrire;
 use App\Modules\Identity\Application\VerifierOtp;
 use App\Modules\Identity\Domain\Role;
 use App\Modules\Identity\Domain\TypeIntervenant;
 use App\Modules\Identity\Http\Requests\ConnexionRequest;
-use App\Modules\Identity\Http\Requests\DemanderOtpRequest;
 use App\Modules\Identity\Http\Requests\InscriptionRequest;
 use App\Modules\Identity\Http\Requests\VerifierOtpRequest;
 use App\Modules\Identity\Http\Resources\UtilisateurPriveResource;
@@ -43,13 +41,6 @@ class AuthController extends Controller
         );
 
         return response()->json(['message' => 'Si les identifiants sont valides, un code a été envoyé.'], 202);
-    }
-
-    public function demanderOtp(DemanderOtpRequest $request, DemanderOtp $demanderOtp): JsonResponse
-    {
-        $demanderOtp->executer($request->validated('email'));
-
-        return response()->json(['message' => 'Si ce compte existe, un code a été envoyé.'], 202);
     }
 
     public function verifierOtp(VerifierOtpRequest $request, VerifierOtp $verifierOtp): JsonResponse

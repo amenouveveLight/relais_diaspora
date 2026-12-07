@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('auth')->group(function () {
     Route::post('register', [AuthController::class, 'inscrire'])->middleware('throttle:inscription');
     Route::post('login', [AuthController::class, 'connecter'])->middleware('throttle:connexion');
-    Route::post('otp/request', [AuthController::class, 'demanderOtp'])->middleware('throttle:otp-demande');
     Route::post('otp/verify', [AuthController::class, 'verifierOtp'])->middleware('throttle:otp');
 
     Route::middleware('auth:sanctum')->group(function () {
