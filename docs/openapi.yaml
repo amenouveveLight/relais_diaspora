@@ -40,6 +40,7 @@ paths:
   /auth/login:
     post:
       summary: Première étape de la connexion (mot de passe), déclenche l'envoi d'un code
+      description: Le code n'est émis qu'après vérification du mot de passe. Il n'existe aucune route qui émette un code avec l'e-mail seul.
       requestBody:
         required: true
         content:
@@ -62,29 +63,6 @@ paths:
                 $ref: "#/components/schemas/Message"
         "422":
           $ref: "#/components/responses/Validation"
-        "429":
-          $ref: "#/components/responses/TropDeRequetes"
-  /auth/otp/request:
-    post:
-      summary: Demander un nouveau code de connexion
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email]
-              properties:
-                email:
-                  type: string
-                  format: email
-      responses:
-        "202":
-          description: Réponse toujours identique.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Message"
         "429":
           $ref: "#/components/responses/TropDeRequetes"
   /auth/otp/verify:
@@ -149,6 +127,54 @@ paths:
                 $ref: "#/components/schemas/Message"
         "401":
           description: Jeton absent ou invalide.
+  /admin/intervenants/{profil}/validation:
+    patch:
+      summary: Décider de la validation d'un intervenant
+      description: Réservé au rôle RESPONSABLE. Une décision déjà prise ne peut pas être modifiée.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: profil
+          in: path
+          required: true
+          description: Identifiant du profil intervenant.
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [VALIDE, REFUSE]
+      responses:
+        "200":
+          description: Décision enregistrée.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id_profil:
+                    type: integer
+                  statut_validation:
+                    type: string
+                    enum: [VALIDE, REFUSE]
+                  valide_le:
+                    type: string
+                    format: date-time
+        "401":
+          description: Jeton absent ou invalide.
+        "403":
+          description: Rôle insuffisant.
+        "409":
+          description: Décision déjà prise sur ce profil.
+        "422":
+          $ref: "#/components/responses/Validation"
 components:
   securitySchemes:
     bearerAuth:
