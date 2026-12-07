@@ -4,6 +4,7 @@ namespace App\Modules\Requests\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Requests\Application\DemandeAPublier;
+use App\Modules\Requests\Application\PeutVoirAdressePrecise;
 use App\Modules\Requests\Application\PublierDemande;
 use App\Modules\Requests\Domain\StatutDemande;
 use App\Modules\Requests\Domain\TypeDemande;
@@ -54,5 +55,17 @@ class DemandeController extends Controller
         ));
 
         return (new DemandeResource($demande))->response()->setStatusCode(201);
+    }
+
+    public function show(Request $request, Demande $demande, PeutVoirAdressePrecise $peutVoir): JsonResponse
+    {
+        $demande->load('lignes');
+        $donnees = (new DemandeResource($demande))->resolve($request);
+
+        if ($peutVoir->pour((int) $request->user()->getAuthIdentifier(), $demande)) {
+            $donnees['adresse_precise'] = $demande->adresse_precise;
+        }
+
+        return response()->json(['data' => $donnees]);
     }
 }
