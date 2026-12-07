@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Modules\Requests\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Requests\Application\DemandeAPublier;
+use App\Modules\Requests\Application\PublierDemande;
+use App\Modules\Requests\Domain\StatutDemande;
+use App\Modules\Requests\Domain\TypeDemande;
+use App\Modules\Requests\Http\Requests\PublierDemandeRequest;
+use App\Modules\Requests\Http\Resources\DemandeResource;
+use App\Modules\Requests\Infrastructure\Models\Demande;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+
+class DemandeController extends Controller
+{
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $type = $request->enum('type', TypeDemande::class);
+
+        $demandes = Demande::query()
+            ->where('statut', StatutDemande::Publiee->value)
+            ->when($type, fn ($requete) => $requete->where('type', $type->value))
+            ->with('lignes')
+            ->orderByDesc('date_creation')
+            ->orderByDesc('id_demande')
+            ->paginate(15)
+            ->withQueryString();
+
+        return DemandeResource::collection($demandes);
+    }
+
+    public function store(PublierDemandeRequest $request, PublierDemande $publierDemande): JsonResponse
+    {
+        $donnees = $request->validated();
+
+        $demande = $publierDemande->executer(new DemandeAPublier(
+            demandeurId: (int) $request->user()->getAuthIdentifier(),
+            type: TypeDemande::from($donnees['type']),
+            titre: $donnees['titre'],
+            description: $donnees['description'],
+            lieu: $donnees['lieu'],
+            budgetMax: isset($donnees['budget_max']) ? (int) $donnees['budget_max'] : null,
+            delaiSouhaite: $donnees['delai_souhaite'] ?? null,
+            details: $donnees['details'] ?? null,
+            adressePrecise: $donnees['adresse_precise'] ?? null,
+            lignes: array_map(fn (array $ligne) => [
+                'libelle' => $ligne['libelle'],
+                'quantite' => (int) $ligne['quantite'],
+                'prix_max' => isset($ligne['prix_max']) ? (int) $ligne['prix_max'] : null,
+            ], $donnees['lignes'] ?? []),
+        ));
+
+        return (new DemandeResource($demande))->response()->setStatusCode(201);
+    }
+}
