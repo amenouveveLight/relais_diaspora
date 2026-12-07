@@ -71,7 +71,7 @@ jobs:
       DB_PORT: 5432 
       DB_USERNAME: relais_ci
       DB_PASSWORD: relais_ci
-      REDBIS_HOST: 127.0.0.1
+      REDIS_HOST: 127.0.0.1
     defaults:
       run:
         working-directory: backend
