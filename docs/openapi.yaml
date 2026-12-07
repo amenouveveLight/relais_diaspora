@@ -1,0 +1,233 @@
+openapi: 3.1.0
+info:
+  title: Relais Diaspora API
+  version: 0.1.0
+  description: >-
+    API REST de la plateforme. Les contacts (nom, e-mail, téléphone) ne sont
+    jamais renvoyés à un autre utilisateur : seul le pseudonyme est public.
+servers:
+  - url: http://localhost:8000/api/v1
+paths:
+  /health:
+    get:
+      summary: État de l'API
+      responses:
+        "200":
+          description: L'API répond.
+  /auth/register:
+    post:
+      summary: Créer un compte client ou intervenant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Inscription"
+      responses:
+        "201":
+          description: Compte créé.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/UtilisateurPrive"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "429":
+          $ref: "#/components/responses/TropDeRequetes"
+  /auth/login:
+    post:
+      summary: Première étape de la connexion (mot de passe), déclenche l'envoi d'un code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, mot_de_passe]
+              properties:
+                email:
+                  type: string
+                  format: email
+                mot_de_passe:
+                  type: string
+      responses:
+        "202":
+          description: Réponse toujours identique, que les identifiants soient valides ou non.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "429":
+          $ref: "#/components/responses/TropDeRequetes"
+  /auth/otp/request:
+    post:
+      summary: Demander un nouveau code de connexion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "202":
+          description: Réponse toujours identique.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "429":
+          $ref: "#/components/responses/TropDeRequetes"
+  /auth/otp/verify:
+    post:
+      summary: Seconde étape de la connexion, rend le jeton
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code]
+              properties:
+                email:
+                  type: string
+                  format: email
+                code:
+                  type: string
+                  pattern: "^[0-9]{6}$"
+      responses:
+        "200":
+          description: Code valide.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+        "4XX":
+          description: Code faux, expiré, déjà utilisé ou compte non autorisé (message générique).
+        "429":
+          $ref: "#/components/responses/TropDeRequetes"
+  /auth/me:
+    get:
+      summary: Profil de la personne connectée
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Profil complet, visible de son seul propriétaire.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/UtilisateurPrive"
+        "401":
+          description: Jeton absent ou invalide.
+  /auth/logout:
+    post:
+      summary: Révoquer le jeton courant
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Jeton révoqué.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "401":
+          description: Jeton absent ou invalide.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  responses:
+    Validation:
+      description: Données invalides.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+              errors:
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    type: string
+    TropDeRequetes:
+      description: Limite de débit atteinte.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+    Inscription:
+      type: object
+      required: [nom, pseudonyme, email, telephone, mot_de_passe, mot_de_passe_confirmation, politique_acceptee, role]
+      properties:
+        nom:
+          type: string
+          maxLength: 100
+        pseudonyme:
+          type: string
+          minLength: 3
+          maxLength: 40
+          description: Lettres, chiffres et tiret bas. Pas de suite de six chiffres ou plus.
+        email:
+          type: string
+          format: email
+        telephone:
+          type: string
+        mot_de_passe:
+          type: string
+          minLength: 10
+          description: Au moins une lettre et un chiffre.
+        mot_de_passe_confirmation:
+          type: string
+        politique_acceptee:
+          type: boolean
+          const: true
+        role:
+          type: string
+          enum: [CLIENT, INTERVENANT]
+        type_intervenant:
+          type: string
+          enum: [LIVREUR, PRESTATAIRE, GARDIEN]
+          description: Obligatoire pour un intervenant, interdit pour un client.
+    UtilisateurPrive:
+      type: object
+      properties:
+        id:
+          type: integer
+        nom:
+          type: string
+        pseudonyme:
+          type: string
+        email:
+          type: string
+        telephone:
+          type: string
+        role:
+          type: string
+        statut:
+          type: string
+        validation_intervenant:
+          type: [string, "null"]
+          description: Présent pour un intervenant (EN_ATTENTE, VALIDE, REFUSE).

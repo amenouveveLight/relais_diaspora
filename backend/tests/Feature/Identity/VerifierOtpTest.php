@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
 
-const URL_VERIFIER_OTP = '/api/v1/otp/verify';
+const URL_VERIFIER_OTP = '/api/v1/auth/otp/verify';
 
 beforeEach(function () {
     Cache::flush();
