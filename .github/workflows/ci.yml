@@ -5,16 +5,20 @@ on:
   push:
     branches: [main]
 
+# Une nouvelle exécution annule la précédente sur la même branche.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Droits minimaux par défaut : lecture seule du code.
 permissions:
   contents: read
 
 jobs:
+  # Décide quels jobs lancer selon les fichiers modifiés.
   changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 5            # CHANGÉ : un job bloqué s'arrête au lieu de tourner 6 h
     permissions:
       contents: read
       pull-requests: read
@@ -44,6 +48,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15           # CHANGÉ
     services:
       postgres:
         image: postgres:18
@@ -60,6 +65,8 @@ jobs:
           --health-retries 10
       redis:
         image: redis:7-alpine
+        ports:                    # CHANGÉ : sans cela, 127.0.0.1:6379 n'existe pas sur le runner
+          - 6379:6379
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s
@@ -68,7 +75,8 @@ jobs:
     env:
       DB_CONNECTION: pgsql
       DB_HOST: 127.0.0.1
-      DB_PORT: 5432 
+      DB_PORT: 5432               # CHANGÉ : espace en fin de ligne supprimé
+      DB_DATABASE: relais_test    # CHANGÉ : explicite, le garde-fou de Pest exige un nom en _test
       DB_USERNAME: relais_ci
       DB_PASSWORD: relais_ci
       REDIS_HOST: 127.0.0.1
@@ -100,6 +108,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15           # CHANGÉ
     defaults:
       run:
         working-directory: frontend
@@ -120,6 +129,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docker == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20           # CHANGÉ
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
@@ -137,8 +147,10 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
 
+  # Cherche des mots de passe ou des clés dans tout l'historique Git.
   secrets:
     runs-on: ubuntu-latest
+    timeout-minutes: 10           # CHANGÉ
     steps:
       - uses: actions/checkout@v7
         with:
