@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Modules\Requests\Infrastructure\Models;
+
+use App\Modules\Requests\Domain\StatutOffre;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property int $id_offre
+ * @property int $demande_id
+ * @property int $intervenant_id
+ * @property string $proposition
+ * @property int $montant
+ * @property int $delai_jours
+ * @property StatutOffre $statut
+ * @property Carbon $date_creation
+ */
+class Offre extends Model
+{
+    public const CREATED_AT = 'date_creation';
+
+    public const UPDATED_AT = null;
+
+    protected $table = 'offres';
+
+    protected $primaryKey = 'id_offre';
+
+    /** La demande, l'intervenant et le statut sont posés par le cas d'usage, jamais par le corps de la requête. */
+    protected $fillable = ['proposition', 'montant', 'delai_jours'];
+
+    protected function casts(): array
+    {
+        return [
+            'statut' => StatutOffre::class,
+            'montant' => 'integer',
+            'delai_jours' => 'integer',
+            'date_creation' => 'datetime',
+        ];
+    }
+}
