@@ -108,3 +108,123 @@ it('refuse une ligne de course à quantité nulle', function () {
         'quantite' => 0,
     ]))->toThrow(QueryException::class);
 });
+
+it('accepte les nouvelles colonnes sur demandes', function () {
+    $id = idDemande();
+
+    DB::table('demandes')->where('id_demande', $id)->update([
+        'date_modification' => now(),
+        'date_cloture' => now(),
+        'motif_annulation' => 'Motif test',
+    ]);
+
+    $demande = DB::table('demandes')->where('id_demande', $id)->first();
+
+    expect($demande->date_modification)->not->toBeNull();
+    expect($demande->date_cloture)->not->toBeNull();
+    expect($demande->motif_annulation)->toBe('Motif test');
+});
+
+it('accepte les nouvelles colonnes sur offres', function () {
+    $demande = idDemande();
+    $id = DB::table('offres')->insertGetId(ligneOffre($demande), 'id_offre');
+
+    DB::table('offres')->where('id_offre', $id)->update([
+        'date_modification' => now(),
+        'date_cloture' => now(),
+        'motif_retrait' => 'Motif test',
+    ]);
+
+    $offre = DB::table('offres')->where('id_offre', $id)->first();
+
+    expect($offre->date_modification)->not->toBeNull();
+    expect($offre->date_cloture)->not->toBeNull();
+    expect($offre->motif_retrait)->toBe('Motif test');
+});
+
+it('accepte une ligne de trace pour une demande', function () {
+    $demande = idDemande();
+
+    DB::table('transitions_demandes_offres')->insert([
+        'demande_id' => $demande,
+        'offre_id' => null,
+        'ancien_statut' => 'PUBLIEE',
+        'nouveau_statut' => 'ANNULEE',
+        'acteur_id' => Utilisateur::factory()->create()->id_utilisateur,
+        'acteur_type' => 'CLIENT',
+        'motif_code' => 'ANNULATION_CLIENT',
+        'date_creation' => now(),
+    ]);
+
+    $trace = DB::table('transitions_demandes_offres')->where('demande_id', $demande)->first();
+
+    expect($trace)->not->toBeNull();
+    expect($trace->nouveau_statut)->toBe('ANNULEE');
+});
+
+it('accepte une ligne de trace pour une offre', function () {
+    $demande = idDemande();
+    $offreId = DB::table('offres')->insertGetId(ligneOffre($demande), 'id_offre');
+
+    DB::table('transitions_demandes_offres')->insert([
+        'demande_id' => null,
+        'offre_id' => $offreId,
+        'ancien_statut' => 'EN_ATTENTE',
+        'nouveau_statut' => 'RETIREE',
+        'acteur_id' => Utilisateur::factory()->create()->id_utilisateur,
+        'acteur_type' => 'INTERVENANT',
+        'motif_code' => 'RETRAIT_INTERVENANT',
+        'date_creation' => now(),
+    ]);
+
+    $trace = DB::table('transitions_demandes_offres')->where('offre_id', $offreId)->first();
+
+    expect($trace)->not->toBeNull();
+    expect($trace->nouveau_statut)->toBe('RETIREE');
+});
+
+it('refuse une trace avec les deux FK nulles', function () {
+    expect(fn () => DB::table('transitions_demandes_offres')->insert([
+        'demande_id' => null,
+        'offre_id' => null,
+        'ancien_statut' => 'PUBLIEE',
+        'nouveau_statut' => 'ANNULEE',
+        'acteur_id' => Utilisateur::factory()->create()->id_utilisateur,
+        'acteur_type' => 'CLIENT',
+        'motif_code' => 'ANNULATION_CLIENT',
+        'date_creation' => now(),
+    ]))->toThrow(QueryException::class);
+});
+
+it('refuse une trace avec les deux FK non nulles', function () {
+    $demande = idDemande();
+    $offreId = DB::table('offres')->insertGetId(ligneOffre($demande), 'id_offre');
+
+    expect(fn () => DB::table('transitions_demandes_offres')->insert([
+        'demande_id' => $demande,
+        'offre_id' => $offreId,
+        'ancien_statut' => 'PUBLIEE',
+        'nouveau_statut' => 'ANNULEE',
+        'acteur_id' => Utilisateur::factory()->create()->id_utilisateur,
+        'acteur_type' => 'CLIENT',
+        'motif_code' => 'ANNULATION_CLIENT',
+        'date_creation' => now(),
+    ]))->toThrow(QueryException::class);
+});
+
+it('refuse DELETE sur la table transitions', function () {
+    $demande = idDemande();
+    $traceId = DB::table('transitions_demandes_offres')->insertGetId([
+        'demande_id' => $demande,
+        'offre_id' => null,
+        'ancien_statut' => 'PUBLIEE',
+        'nouveau_statut' => 'ANNULEE',
+        'acteur_id' => Utilisateur::factory()->create()->id_utilisateur,
+        'acteur_type' => 'CLIENT',
+        'motif_code' => 'ANNULATION_CLIENT',
+        'date_creation' => now(),
+    ], 'id_transition');
+
+    expect(fn () => DB::table('transitions_demandes_offres')->where('id_transition', $traceId)->delete())
+        ->toThrow(QueryException::class);
+});

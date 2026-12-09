@@ -3,9 +3,11 @@
 namespace App\Modules\Requests\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Requests\Application\AnnulerDemande;
 use App\Modules\Requests\Application\DemandeAPublier;
 use App\Modules\Requests\Application\PeutVoirAdressePrecise;
 use App\Modules\Requests\Application\PublierDemande;
+use App\Modules\Requests\Domain\DemandeTerminee;
 use App\Modules\Requests\Domain\StatutDemande;
 use App\Modules\Requests\Domain\TypeDemande;
 use App\Modules\Requests\Http\Requests\PublierDemandeRequest;
@@ -67,5 +69,20 @@ class DemandeController extends Controller
         }
 
         return response()->json(['data' => $donnees]);
+    }
+
+    public function annuler(Request $request, Demande $demande, AnnulerDemande $annuler): JsonResponse
+    {
+        try {
+            $demande = $annuler->executer(
+                (int) $demande->id_demande,
+                (int) $request->user()->getAuthIdentifier(),
+                $request->input('motif')
+            );
+
+            return (new DemandeResource($demande))->response();
+        } catch (DemandeTerminee) {
+            return response()->json(['message' => 'Cette demande ne peut plus être annulée'], 409);
+        }
     }
 }
