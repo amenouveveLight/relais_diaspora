@@ -341,27 +341,24 @@ Les points restants (annulation, traçabilité, invariants sans expiration) suff
 
 ---
 
-## 10. En Attente de Validation
+## 10. État de l'Implémentation
 
 **Ce qui a été livré :**
-- ✅ Audit des statuts actuels
-- ✅ Diagramme de transitions proposé
-- ✅ Tableau des transitions proposé
-- ✅ Invariants proposés
-- ✅ Colonnes ajoutées proposées
-- ✅ Structure de la table de traçabilité proposée
-- ✅ Points à trancher avec recommandations
+- ✅ ADR 0004 : cycle de vie documenté, expiration repoussée à après J6
+- ✅ Migrations exécutées (colonnes et table de traçabilité)
+- ✅ Exceptions de domaine créées (DemandeTerminee, OffreTerminee)
+- ✅ Cas d'usage implémentés (AnnulerDemande, RetirerOffre)
+- ✅ Contrôleurs HTTP mis à jour avec nouvelles routes
+- ✅ Tests de schéma passés (16 tests, 30 assertions)
+- ✅ Déclencheurs PostgreSQL no DELETE/UPDATE vérifiés
 
-**Ce qui n'a PAS été fait (en attente de validation) :**
-- ❌ Aucune migration créée
-- ❌ Aucun code d'implémentation
-- ❌ Aucun test créé
-- ❌ Aucune modification des enums PHP
-
-**Prochaines étapes après validation :**
-1. Créer les migrations selon la structure proposée
-2. Mettre à jour les enums PHP
-3. Créer les cas d'usage (AnnulerDemande, RetirerOffre, etc.)
-4. Créer les contrôleurs HTTP
-5. Écrire les tests pour chaque transition
-6. Mettre à jour OpenAPI
+**Ce qui reste à faire :**
+- ❌ Tests d'intégration pour les transitions d'annulation
+- ❌ Tests d'autorisation (401, 403, 404)
+- ❌ Tests de paires d'états (toutes les transitions)
+- ❌ Tests de concurrence (verrou, modèle périmé)
+- ❌ Tests de protection adresse précise après annulation
+- ❌ Mise à jour OpenAPI
+- ❌ Mise à jour dictionnaire de données
+- ❌ Code review
+- ❌ Security review
