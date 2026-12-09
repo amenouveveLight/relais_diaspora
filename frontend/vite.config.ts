@@ -39,4 +39,9 @@ export default defineConfig({
     globals: true,
     setupFiles: './src/test/setup.ts',
   },
+  server: {
+    proxy: {
+      '/api': 'http://localhost:8000',
+    },
+  },
 })
