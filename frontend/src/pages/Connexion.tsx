@@ -1,9 +1,100 @@
+import { useMutation } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { connexion } from '../api/auth'
+import { ErreurApi } from '../api/client'
+import EnTete from '../components/layout/EnTete'
+import Bandeau from '../components/ui/Bandeau'
+import Bouton from '../components/ui/Bouton'
+import Champ from '../components/ui/Champ'
+import Logo from '../components/ui/Logo'
+
+type Erreurs = { email?: string; mot_de_passe?: string }
+
 export default function Connexion() {
+  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [motDePasse, setMotDePasse] = useState('')
+  const [erreurs, setErreurs] = useState<Erreurs>({})
+  const [messageGlobal, setMessageGlobal] = useState<string | null>(null)
+
+  const mutation = useMutation({
+    mutationFn: connexion,
+    onSuccess: () => navigate('/otp', { state: { email: email.trim() } }),
+    onError: (e) => {
+      if (e instanceof ErreurApi && e.statut === 422) {
+        setErreurs({ email: e.erreurs.email?.[0], mot_de_passe: e.erreurs.mot_de_passe?.[0] })
+      } else if (e instanceof ErreurApi && e.statut === 429) {
+        setMessageGlobal('Trop de tentatives. Réessayez dans quelques minutes.')
+      } else {
+        setMessageGlobal(e instanceof ErreurApi ? e.message : 'Une erreur est survenue.')
+      }
+    },
+  })
+
+  function valider(): Erreurs {
+    const r: Erreurs = {}
+    if (!email.trim()) r.email = 'Saisissez votre adresse e-mail.'
+    else if (!/^\S+@\S+\.\S+$/.test(email.trim())) r.email = 'Cette adresse e-mail n’est pas valide.'
+    if (!motDePasse) r.mot_de_passe = 'Saisissez votre mot de passe.'
+    return r
+  }
+
+  function envoyer(e: FormEvent) {
+    e.preventDefault()
+    setMessageGlobal(null)
+    const r = valider()
+    setErreurs(r)
+    if (Object.keys(r).length > 0) return
+    mutation.mutate({ email: email.trim(), mot_de_passe: motDePasse })
+  }
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-6 text-center">
-      <h1 className="text-3xl font-bold text-relais-nuit">
-        Bon retour
-      </h1>
+    <main className="mx-auto max-w-md pb-10">
+      <EnTete
+        logo={<Logo taille={36} />}
+        titre="Bon retour"
+        sousTitre="Connectez-vous pour suivre vos demandes."
+      />
+      <form onSubmit={envoyer} noValidate className="flex flex-col gap-4 p-5">
+        <Champ
+          label="Adresse e-mail"
+          type="email"
+          autoComplete="email"
+          placeholder="nom@exemple.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          erreur={erreurs.email}
+        />
+        <Champ
+          label="Mot de passe"
+          type="password"
+          autoComplete="current-password"
+          value={motDePasse}
+          onChange={(e) => setMotDePasse(e.target.value)}
+          erreur={erreurs.mot_de_passe}
+        />
+        {messageGlobal && (
+          <Bandeau type="erreur" titre="Connexion impossible">
+            {messageGlobal}
+          </Bandeau>
+        )}
+        <Bouton type="submit" chargement={mutation.isPending}>
+          Se connecter
+        </Bouton>
+        <p className="text-center text-xs text-gris-500">
+          Un code à 6 chiffres est envoyé si vos identifiants sont corrects.
+        </p>
+        <Bandeau titre="Vos coordonnées restent privées">
+          Personne ne verra votre e-mail ni votre numéro.
+        </Bandeau>
+        <p className="text-center text-sm">
+          Pas encore de compte ?{' '}
+          <Link to="/inscription" className="font-semibold text-relais">
+            Créer un compte
+          </Link>
+        </p>
+      </form>
     </main>
   )
 }
