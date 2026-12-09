@@ -164,16 +164,16 @@
 ### Table demandes
 
 - `date_modification` (timestampTz, nullable) - Dernière modification du statut
-- `date_cloture` (timestampTz, nullable) - Date de clôture (ANNULEE ou CLOTURE)
+- `date_cloture` (timestampTz, nullable) - Date de clôture (ANNULEE ou EXPIREE)
 - `motif_annulation` (text, nullable) - Motif de l'annulation
-- `date_expiration` (date, nullable) - Date d'expiration calculée
+- `expire_le` (date, nullable) - Date d'expiration calculée à la création
 
 ### Table offres
 
 - `date_modification` (timestampTz, nullable) - Dernière modification du statut
 - `date_cloture` (timestampTz, nullable) - Date de clôture (statuts terminaux)
 - `motif_retrait` (text, nullable) - Motif du retrait
-- `date_expiration` (date, nullable) - Date d'expiration calculée
+- `expire_le` (date, nullable) - Date d'expiration calculée à la création
 
 ---
 
@@ -199,75 +199,149 @@
 
 ---
 
-## 6. Points à Trancher
+## 6. Points à Trancher - Réponses Validées
 
-### 6.1 Annulation par l'intervenant retenu
+### 6.1 Annulation par l'intervenant retenu ✅ VALIDÉ
 
-**Option A :** Demande revient à PUBLIEE, offre passe à RETIREE
-- Avantage : Permet de recevoir d'autres offres
-- Inconvénient : Plus complexe, l'intervenant peut se rétracter plusieurs fois
+**Décision :** Option A (demande revient à PUBLIEE, offre passe à RETIREE), **uniquement avant le séquestre**.
 
-**Option B :** Demande passe à ANNULEE, offre passe à RETIREE
-- Avantage : Plus simple, empêche les abus
-- Inconvénient : Client doit republier
+**Parades identifiées :**
+- L'intervenant ne peut annuler après le séquestre (passe par litige + responsable)
+- La visibilité de l'adresse précise se calcule sur l'offre actuellement RETENUE (test requis après annulation)
+- Alertes pour responsables au-delà de N annulations d'un même intervenant (paramétrable)
+- Déjà bloqué par UNIQUE (demande_id, intervenant_id) pour éviter de revenir sur la même demande
 
-**Ma recommandation : Option A** - Permet une expérience utilisateur plus fluide.
+### 6.2 Durée de vie d'une demande et d'une offre ✅ VALIDÉ
 
-### 6.2 Durée de vie d'une demande et d'une offre
+**Décision :** Option C (paramètre en base + constante de domaine par défaut), **avec colonne `expire_le` stockée et vérification à chaque action**.
 
-**Option A :** Constante de domaine (ex: 7 jours pour demande, 3 jours pour offre)
-- Avantage : Simple, testable
-- Inconvénient : Non configurable sans migration
+**Valeurs par défaut :**
+- Demande : 7 jours
+- Offre : 3 jours
 
-**Option B :** Paramètre en base (table parametres)
-- Avantage : Configurable sans code
-- Inconvénient : Plus complexe
+**Règle de sécurité :** Le cas d'usage vérifie `expire_le` à chaque action (déposer, accepter). La sécurité ne dépend pas d'une tâche planifiée.
 
-**Option C :** Paramètre + constante de domaine par défaut
-- Avantage : Flexibilité + testabilité
-- Inconvénient : Légèrement plus complexe
+**Règle additionnelle :** Une offre n'expire jamais après sa demande.
 
-**Ma recommandation : Option C** - Paramètre en base avec fallback sur une constante de domaine (7 jours demande, 3 jours offre).
+**Note :** Le scheduler `php artisan schedule:work` sera nécessaire sur le réseau `app` si l'expiration est implémentée.
 
-**Question subsidiaire :** Une demande expirée sans offre est-elle EXPIREE ou ANNULEE avec un motif ?
+### 6.3 Statut d'une demande expirée ✅ VALIDÉ
 
-**Ma recommandation : EXPIREE** - Distinction importante pour les statistiques et la traçabilité.
+**Décision :** EXPIREE (événement système, distinct de ANNULEE).
 
-### 6.3 Transitions dépendant des missions (J4) et du paiement (J6)
+**Impact :** Mise à jour requise de : enum StatutDemande, CHECK demandes.statut, test d'alignement, schéma OpenAPI, dictionnaire de données.
 
-**Statuts additionnels nécessaires (futurs) :**
-- Pour missions : EN_COURS, EN_ROUTE, LIVREE, CONFIRMEE
-- Pour paiement : INITIE, SEQUESTRE, VERSEMENT, CLOTURE, LITIGE, REMBOURSE, ECHEC
+### 6.4 Transitions dépendant des missions (J4) et du paiement (J6) ✅ VALIDÉ
 
-**Transitions à prévoir :**
-- ATTRIBUEE → EN_COURS (démarrage mission)
-- EN_COURS → CLOTURE (mission terminée sans litige)
-- CLOTURE → INITIE (paiement lancé)
-- INITIE → SEQUESTRE (fonds bloqués)
-- SEQUESTRE → VERSEMENT (paiement confirmé)
-- VERSEMENT → CLOTURE (paiement finalisé)
+**Décision :** Option A (documenter dans ADR, pas de code mort).
 
-**Ma recommandation :** Documenter ces états dans les commentaires de code et les enums comme "réservé pour J4/J6", sans les implémenter maintenant. Prévoir des méthodes `peutPasserA(MissionEnCours::class)` qui retournent false pour l'instant.
+**Action :** Créer `docs/adr/0004-cycle-de-vie-demandes-offres.md` avec les futurs états et transitions.
 
-### 6.4 Table de traçabilité
+**Tests futurs :** Marquer avec `todo()` de Pest pour signaler sans exécuter. Aucun cas d'enum tant que la migration correspondante n'existe pas.
 
-**Structure proposée (ajout seul) :**
-```php
-entite: enum('DEMANDE', 'OFFRE')
-entite_id: bigint
-ancien_statut: string|null
-nouveau_statut: string
-acteur_id: bigint|null
-acteur_type: enum('CLIENT', 'INTERVENANT', 'RESPONSABLE', 'SYSTEME')
-motif: text|null
-date_transition: timestampTz
-```
+### 6.5 Table de traçabilité ✅ VALIDÉ AVEC MODIFICATIONS
 
-**Ma recommandation :** Oui, avec insertion en ajout seul et contrainte SQL `DELETE denied` sur le rôle applicatif.
+**Structure modifiée :**
+| Colonne | Modification |
+|---|---|
+| `demande_id` (FK nullable) | Remplace `entite` |
+| `offre_id` (FK nullable) | Remplace `entite_id` |
+| CHECK | Exactement une des deux clés étrangères non nulle |
+| `motif` | Code contrôlé (ex: ANNULATION_INTERVENANT) + CHECK, pas texte libre |
+| `acteur_id` | Nullable (NULL pour SYSTEME) |
+| CHECK | `acteur_type = 'SYSTEME'` si et seulement si `acteur_id` est nul |
+| `acteur_type` | Ajouter ADMINISTRATEUR |
+| `ancien_statut` | Nullable (pour création) |
+| `date_transition` | Renommé en `date_creation` (cohérence avec autres tables) |
+| UPDATED_AT | NULL (pas de UPDATE autorisé) |
+| Déclencheur PostgreSQL | Refuse DELETE et UPDATE |
+
+**Règles d'implémentation :**
+- La ligne de trace s'écrit dans la même transaction que le changement de statut
+- Un seul point d'entrée modifie un statut
+- Index sur `(demande_id, date_creation)` et `(offre_id, date_creation)`
+
+### 6.6 Invariants ✅ VALIDÉ AVEC CORRECTIONS
+
+**Invariants reformulés :**
+1. **Seule une demande PUBLIEE et non périmée reçoit des offres** (généralisation)
+2. **Une offre RETENUE ne quitte cet état que par un cas d'usage d'annulation tracé** (intervenant avant séquestre, client, ou responsable), jamais par retrait libre ni après livraison
+3. **Statuts terminaux :**
+   - Demande : ANNULEE, EXPIREE
+   - Offre : REFUSEE, RETIREE, EXPIREE
+   - **Note :** ATTRIBUEE et RETENUE ne sont PAS terminaux (à cause de l'option A)
+
+**Invariants ajoutés :**
+4. Une demande ATTRIBUEE a **exactement une** offre RETENUE, et réciproquement (index partiel + test de cohérence)
+5. Aucune modification de statut sans ligne de trace, et inversement
+6. Une offre périmée ne peut pas être acceptée (409), même si la tâche d'expiration n'a pas tourné
+7. **Policy :** Qui peut annuler quoi :
+   - Client : sa demande
+   - Intervenant : son offre RETENUE (avant séquestre)
+   - Responsable : les deux, avec motif
+8. Test de toutes les paires d'états pour vérifier que seules les transitions autorisées sont acceptées
+
+## 7. Table de Traçabilité Modifiée
+
+### Table transitions_demandes_offres
+
+| Colonne | Type | Description |
+|---|---|---|
+| id_transition | bigint (PK) | Identifiant unique |
+| demande_id | bigint (FK nullable) | id_demande (une des deux clés doit être non nulle) |
+| offre_id | bigint (FK nullable) | id_offre (une des deux clés doit être non nulle) |
+| ancien_statut | string (nullable) | NULL pour création |
+| nouveau_statut | string | Nouveau statut |
+| acteur_id | bigint (nullable) | id_utilisateur ou NULL pour système |
+| acteur_type | enum('CLIENT', 'INTERVENANT', 'RESPONSABLE', 'ADMINISTRATEUR', 'SYSTEME') | Type d'acteur |
+| motif_code | string (nullable) | Code contrôlé (ex: ANNULATION_INTERVENANT) |
+| date_creation | timestampTz | Date de la transition |
+
+**CHECK SQL :**
+- Exactement une des deux clés étrangères non nulle
+- `acteur_type = 'SYSTEME'` si et seulement si `acteur_id` est nul
+- `motif_code` dans une liste de codes autorisés
+
+**Déclencheur PostgreSQL :**
+- Refuse DELETE sur cette table
+- Refuse UPDATE sur cette table
+
+**Règles d'implémentation :**
+- La ligne de trace s'écrit dans la même transaction que le changement de statut
+- Un seul point d'entrée modifie un statut
+- Index sur `(demande_id, date_creation)` et `(offre_id, date_creation)`
 
 ---
 
-## 7. En Attente de Validation
+## 8. Ordre de Travail Proposé
+
+1. **Écrire l'ADR 0004** (`docs/adr/0004-cycle-de-vie-demandes-offres.md`) avec les décisions validées
+2. **Migrations** :
+   - Ajouter `expire_le` sur `demandes` et `offres`
+   - Ajouter CHECK des statuts avec EXPIREE
+   - Créer table `transitions_demandes_offres` avec déclencheur
+3. **Enums PHP** : Mettre à jour `StatutDemande` et `StatutOffre` avec EXPIREE, tests d'alignement avec la base
+4. **Machine à états** dans le Domain avec test de toutes les paires d'états
+5. **Cas d'usage** : Annulation (demande et offre), expiration
+6. **Traçabilité** : Intégrer l'écriture de trace dans les transactions
+7. **Mise à jour** : Dictionnaire de données, `openapi.yaml`
+8. **Tests** : Tous les tests de transitions, autorisations, invariants
+
+---
+
+## 9. Note sur l'Expiration
+
+L'expiration n'étant pas dans le cahier des charges, si vous préférez ne pas l'implémenter pour le moment, retirez les points suivants :
+- Colonne `expire_le` sur `demandes` et `offres`
+- Statut EXPIREE
+- Scheduler Docker
+- Cas d'usage d'expiration
+
+Les points restants (annulation, traçabilité, invariants sans expiration) suffisent à finaliser le module sans l'expiration.
+
+---
+
+## 10. En Attente de Validation
 
 **Ce qui a été livré :**
 - ✅ Audit des statuts actuels
