@@ -1,1 +1,36 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+
+  --color-relais: #1B4DDB;
+  --color-relais-nuit: #0F2A7A;
+  --color-relais-fond: #E8EEFD;
+  --color-soleil: #F5B301;
+  --color-succes: #0B7A45;
+  --color-succes-fond: #E3F4EA;
+  --color-alerte: #B45309;
+  --color-alerte-fond: #FEF3C7;
+  --color-erreur: #C62828;
+  --color-erreur-fond: #FDECEC;
+  --color-encre: #0B1220;
+  --color-gris-700: #374151;
+  --color-gris-500: #6B7280;
+  --color-gris-300: #D1D5DB;
+  --color-gris-200: #E5E7EB;
+  --color-fond: #F6F7FB;
+
+  --radius-champ: 12px;
+  --radius-carte: 16px;
+}
+
+body {
+  background: var(--color-fond);
+  color: var(--color-encre);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-relais);
+  outline-offset: 2px;
+}
