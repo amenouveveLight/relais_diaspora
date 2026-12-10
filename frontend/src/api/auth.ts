@@ -5,3 +5,21 @@ export type IdentifiantsConnexion = { email: string; mot_de_passe: string }
 export function connexion(corps: IdentifiantsConnexion) {
   return requete<{ message?: string }>('/auth/login', { methode: 'POST', corps })
 }
+export type Utilisateur = {
+  id: number
+  nom: string
+  pseudonyme: string
+  email: string
+  telephone: string
+  role: string
+  statut: string
+  validation_intervenant: string | null
+}
+
+export function verifierOtp(corps: { email: string; code: string }) {
+  return requete<{ token: string }>('/auth/otp/verify', { methode: 'POST', corps })
+}
+
+export function moi(jeton: string) {
+  return requete<{ data: Utilisateur }>('/auth/me', { jeton })
+}
