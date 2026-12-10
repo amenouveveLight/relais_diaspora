@@ -86,6 +86,11 @@ class OffreController extends Controller
             );
 
             return (new OffreResource($offre))->response();
+        } catch (\Exception $e) {
+            if ($e->getMessage() === 'Cette offre ne vous appartient pas.') {
+                return response()->json(['message' => $e->getMessage()], 403);
+            }
+            throw $e;
         } catch (OffreTerminee) {
             return response()->json(['message' => 'Cette offre ne peut plus être retirée'], 409);
         }

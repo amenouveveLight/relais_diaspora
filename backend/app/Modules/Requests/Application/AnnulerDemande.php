@@ -14,11 +14,11 @@ readonly class AnnulerDemande
         return DB::transaction(function () use ($demandeId, $demandeurId, $motif) {
             $demande = Demande::lockForUpdate()->findOrFail($demandeId);
 
-            if ($demande->demandeur_id !== $demandeurId) {
+            if ((int) $demande->demandeur_id !== $demandeurId) {
                 throw new \Exception('Cette demande ne vous appartient pas.');
             }
 
-            if ($demande->statut !== 'PUBLIEE' && $demande->statut !== 'ATTRIBUEE') {
+            if (!in_array($demande->statut, ['PUBLIEE', 'ATTRIBUEE'])) {
                 throw new DemandeTerminee();
             }
 

@@ -81,6 +81,11 @@ class DemandeController extends Controller
             );
 
             return (new DemandeResource($demande))->response();
+        } catch (\Exception $e) {
+            if ($e->getMessage() === 'Cette demande ne vous appartient pas.') {
+                return response()->json(['message' => $e->getMessage()], 403);
+            }
+            throw $e;
         } catch (DemandeTerminee) {
             return response()->json(['message' => 'Cette demande ne peut plus être annulée'], 409);
         }

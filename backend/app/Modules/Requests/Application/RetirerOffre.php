@@ -14,11 +14,11 @@ readonly class RetirerOffre
         return DB::transaction(function () use ($offreId, $intervenantId, $motif) {
             $offre = Offre::lockForUpdate()->findOrFail($offreId);
 
-            if ($offre->intervenant_id !== $intervenantId) {
+            if ((int) $offre->intervenant_id !== $intervenantId) {
                 throw new \Exception('Cette offre ne vous appartient pas.');
             }
 
-            if ($offre->statut !== 'EN_ATTENTE' && $offre->statut !== 'RETENUE') {
+            if (!in_array($offre->statut, ['EN_ATTENTE', 'RETENUE'])) {
                 throw new OffreTerminee();
             }
 
