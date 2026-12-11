@@ -39,3 +39,7 @@ export async function requete<T>(chemin: string, options: Options = {}): Promise
   }
   return donnees as T
 }
+export function messageChamp(e: ErreurApi, champ: string, defaut: string) {
+  const m = e.erreurs[champ]?.[0]
+  return m && !m.startsWith('validation.') ? m : defaut
+}

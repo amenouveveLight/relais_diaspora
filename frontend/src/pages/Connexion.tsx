@@ -2,12 +2,12 @@ import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { connexion } from '../api/auth'
-import { ErreurApi } from '../api/client'
 import EnTete from '../components/layout/EnTete'
 import Bandeau from '../components/ui/Bandeau'
 import Bouton from '../components/ui/Bouton'
 import Champ from '../components/ui/Champ'
 import Logo from '../components/ui/Logo'
+import { ErreurApi, messageChamp } from  '../api/client'
 
 type Erreurs = { email?: string; mot_de_passe?: string }
 
@@ -23,7 +23,10 @@ export default function Connexion() {
     onSuccess: () => navigate('/otp', { state: { email: email.trim() } }),
     onError: (e) => {
       if (e instanceof ErreurApi && e.statut === 422) {
-        setErreurs({ email: e.erreurs.email?.[0], mot_de_passe: e.erreurs.mot_de_passe?.[0] })
+       setErreurs({
+        email: messageChamp(e, 'email', 'Vérifiez votre adresse e-mail.'),
+        mot_de_passe: messageChamp(e, 'mot_de_passe', 'Vérifiez votre mot de passe.'),
+})
       } else if (e instanceof ErreurApi && e.statut === 429) {
         setMessageGlobal('Trop de tentatives. Réessayez dans quelques minutes.')
       } else {

@@ -4,9 +4,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createMemoryRouter } from 'react-router-dom'
 import { routes } from './app/routes'
 
-function afficher(chemin: string) {
+import type { InitialEntry } from 'react-router-dom'
+
+function afficher(entree: InitialEntry) {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
-  const router = createMemoryRouter(routes, { initialEntries: [chemin] })
+  const router = createMemoryRouter(routes, { initialEntries: [entree] })
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
@@ -30,8 +32,13 @@ describe('routes', () => {
     expect(screen.getByRole('heading', { name: /créer un compte/i })).toBeInTheDocument()
   })
 
-  it("affiche l'écran OTP", () => {
-    afficher('/otp')
-    expect(screen.getByRole('heading', { name: /code reçu/i })).toBeInTheDocument()
-  })
+  it("renvoie vers la connexion quand on ouvre l'écran du code sans e-mail", () => {
+  afficher('/otp')
+  expect(screen.getByRole('heading', { name: /bon retour/i })).toBeInTheDocument()
+})
+
+it("affiche l'écran du code quand l'e-mail est connu", () => {
+  afficher({ pathname: '/otp', state: { email: 'ama@exemple.com' } })
+  expect(screen.getByRole('heading', { name: /code reçu/i })).toBeInTheDocument()
+})
 })
