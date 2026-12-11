@@ -29,7 +29,7 @@ export async function requete<T>(chemin: string, options: Options = {}): Promise
     throw new ErreurApi(0, 'Impossible de joindre le serveur. Vérifiez votre connexion.')
   }
 
-  const donnees = await reponse.json().catch(() => null)
+  const donnees = reponse.status === 204 ? null : await reponse.json().catch(() => null)
   if (!reponse.ok) {
     throw new ErreurApi(
       reponse.status,

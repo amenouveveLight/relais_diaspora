@@ -23,3 +23,6 @@ export function verifierOtp(corps: { email: string; code: string }) {
 export function moi(jeton: string) {
   return requete<{ data: Utilisateur }>('/auth/me', { jeton })
 }
+export function deconnexion(jeton: string) {
+  return requete<unknown>('/auth/logout', { methode: 'POST', jeton })
+}
