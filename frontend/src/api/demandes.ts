@@ -68,3 +68,13 @@ export function listerOffres(jeton: string, demandeId: number) {
 export function accepterOffre(jeton: string, offreId: number) {
   return requete<{ data: Offre }>(`/offres/${offreId}/accepter`, { methode: 'POST', jeton })
 }
+
+export type CorpsOffre = {
+  proposition: string
+  montant: number
+  delai_jours: number
+}
+
+export function deposerOffre(jeton: string, demandeId: number, corps: CorpsOffre) {
+  return requete<{ data: Offre }>(`/demandes/${demandeId}/offres`, { methode: 'POST', corps, jeton })
+}

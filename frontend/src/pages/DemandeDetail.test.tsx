@@ -92,4 +92,20 @@ describe('DemandeDetail', () => {
     expect(screen.queryByText(/Offres reçues/)).not.toBeInTheDocument()
     expect(screen.queryByText('Rue 12, porte bleue')).not.toBeInTheDocument()
   })
+
+  it('propose une offre quand l’intervenant est validé', async () => {
+    vi.stubGlobal('fetch', vi.fn((url: string) => {
+      const u = String(url)
+      if (u.includes('/auth/me')) {
+        return Promise.resolve(reponse({
+          data: { id: 5, role: 'INTERVENANT', validation_intervenant: 'VALIDE', pseudonyme: 'koffi_l' },
+        }))
+      }
+      if (u.includes('/offres')) return Promise.resolve(reponse({ message: 'interdit' }, 403))
+      return Promise.resolve(reponse({ data: demande }))
+    }))
+    monter()
+
+    expect(await screen.findByRole('link', { name: 'Faire une offre' })).toBeInTheDocument()
+  })
 })
