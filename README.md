@@ -31,7 +31,7 @@ Application web progressive (PWA) pour continuer , suivre et payer à distance d
 Remplacer les `Changes-me ` : le mot de passe PostgresSQL doit etre identique dans `.env` (`POSTGRES_PASSWORD`) et dans `backend /.env` (`DB_PASSWORD`). Ne jamais commiter un fichier `.env`.
 
    docker compose up -d 
-   docker compose exec api compser install 
+   docker compose exec api composer install 
    docker compose exec api php artisan key:generate 
    docker compose exec api php artisan migrate 
 
