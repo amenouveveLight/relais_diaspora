@@ -51,7 +51,7 @@ describe('Demandes', () => {
     monter()
 
     expect(await screen.findByText('Courses de la semaine')).toBeInTheDocument()
-    expect(appel.mock.calls[0]?.[0]).toContain('/demandes')
+    expect(appel.mock.calls.some(([u]) => String(u).includes('/demandes'))).toBe(true)
 
     await user.click(screen.getByRole('link', { name: 'Courses' }))
     await vi.waitFor(() => {

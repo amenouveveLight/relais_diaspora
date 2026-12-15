@@ -5,6 +5,7 @@ import { moi } from '../api/auth'
 import { deposerOffre, voirDemande, type CorpsOffre } from '../api/demandes'
 import { ErreurApi, messageChamp } from '../api/client'
 import { effacerJeton, lireJeton } from '../lib/session'
+import NavBas from '../components/layout/NavBas'
 import EnTete from '../components/layout/EnTete'
 import Bandeau from '../components/ui/Bandeau'
 import Bouton from '../components/ui/Bouton'
@@ -107,7 +108,7 @@ export default function DemandeOffre() {
   const retour = (location.state as { retour?: string } | null)?.retour ?? `/app/demandes/${demandeId}`
 
   return (
-    <main className="mx-auto max-w-md pb-10">
+    <main className="mx-auto max-w-md pb-24">
       <EnTete
         retour={{ vers: retour, texte: 'Mission' }}
         titre="Votre offre"
@@ -179,6 +180,7 @@ export default function DemandeOffre() {
           Envoyer mon offre
         </Bouton>
       </form>
+      <NavBas />
     </main>
   )
 }

@@ -4,6 +4,7 @@ import { moi } from '../api/auth'
 import { accepterOffre, listerOffres, voirDemande, type StatutOffre, type TypeDemande } from '../api/demandes'
 import { ErreurApi } from '../api/client'
 import { effacerJeton, lireJeton } from '../lib/session'
+import NavBas from '../components/layout/NavBas'
 import EnTete from '../components/layout/EnTete'
 import Bandeau from '../components/ui/Bandeau'
 import Bouton from '../components/ui/Bouton'
@@ -96,7 +97,7 @@ export default function DemandeDetail() {
   const offreDeposee = (location.state as { offreDeposee?: boolean } | null)?.offreDeposee === true
 
   return (
-    <main className="mx-auto max-w-md pb-10">
+    <main className="mx-auto max-w-md pb-24">
       <EnTete
         retour={{ vers: '/app/demandes', texte: 'Demandes' }}
         titre={demande?.titre ?? 'Demande'}
@@ -216,6 +217,7 @@ export default function DemandeDetail() {
           </>
         )}
       </div>
+      <NavBas />
     </main>
   )
 }
