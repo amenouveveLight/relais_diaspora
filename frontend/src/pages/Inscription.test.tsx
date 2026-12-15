@@ -49,7 +49,7 @@ describe('Inscription', () => {
     await user.click(screen.getByRole('button', { name: 'Créer mon compte' }))
 
     expect(await screen.findByText('Inscription réussie')).toBeInTheDocument()
-    const [url, options] = appel.mock.calls[0] as [string, RequestInit]
+    const [url, options] = appel.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toContain('/auth/register')
     expect(options.method).toBe('POST')
     const corps = JSON.parse(options.body as string)

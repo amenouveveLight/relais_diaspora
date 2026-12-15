@@ -45,7 +45,7 @@ afterEach(() => {
 
 describe('Demandes', () => {
   it('affiche la liste puis filtre par type', async () => {
-    const appel = vi.fn(() => Promise.resolve(reponse({ data: [demande] })))
+    const appel = vi.fn((_url: string) => Promise.resolve(reponse({ data: [demande] })))
     vi.stubGlobal('fetch', appel)
     const user = userEvent.setup()
     monter()
