@@ -42,7 +42,7 @@ afterEach(() => {
 
 describe('DemandeNouvelle', () => {
   it('bloque une course sans budget ni article', async () => {
-    const appel = vi.fn(() => Promise.resolve(reponse({ data: {} }, 201)))
+    const appel = vi.fn<typeof fetch>(() => Promise.resolve(reponse({ data: {} }, 201)))
     vi.stubGlobal('fetch', appel)
     const user = userEvent.setup()
     monter()
@@ -52,7 +52,7 @@ describe('DemandeNouvelle', () => {
     await user.click(screen.getByRole('button', { name: 'Publier la demande' }))
 
     expect(await screen.findByText(/Budget plafond requis/)).toBeInTheDocument()
-    expect(appel).not.toHaveBeenCalled()
+    expect(appel.mock.calls.some(([u]) => String(u).includes('/demandes'))).toBe(false)
   })
 
   it('envoie une course complète avec lignes et budget', async () => {
@@ -70,9 +70,9 @@ describe('DemandeNouvelle', () => {
     await user.click(screen.getByRole('button', { name: 'Publier la demande' }))
 
     expect(await screen.findByText('page detail')).toBeInTheDocument()
-    const [url, options] = appel.mock.calls[0]
-    expect(url).toContain('/demandes')
-    const corps = JSON.parse(String(options?.body))
+    const appelDemande = appel.mock.calls.find(([u]) => String(u).includes('/demandes'))
+    expect(appelDemande).toBeDefined()
+    const corps = JSON.parse(String(appelDemande?.[1]?.body))
     expect(corps.type).toBe('COURSE')
     expect(corps.budget_max).toBe(15000)
     expect(corps.lignes).toEqual([{ libelle: 'Riz 5 kg', quantite: 1, prix_max: null }])

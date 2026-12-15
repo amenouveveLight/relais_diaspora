@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { publierDemande, type CorpsDemande, type TypeDemande } from '../api/demandes'
 import { ErreurApi, messageChamp } from '../api/client'
 import { effacerJeton, lireJeton } from '../lib/session'
+import NavBas from '../components/layout/NavBas'
 import EnTete from '../components/layout/EnTete'
 import Bandeau from '../components/ui/Bandeau'
 import Bouton from '../components/ui/Bouton'
@@ -141,7 +142,7 @@ export default function DemandeNouvelle() {
   const estCourse = type === 'COURSE'
 
   return (
-    <main className="mx-auto max-w-md pb-10">
+    <main className="mx-auto max-w-md pb-24">
       <EnTete
         retour={{ vers: '/app/demandes', texte: 'Demandes' }}
         titre="Nouvelle demande"
@@ -278,6 +279,7 @@ export default function DemandeNouvelle() {
           Publier la demande
         </Bouton>
       </form>
+      <NavBas />
     </main>
   )
 }

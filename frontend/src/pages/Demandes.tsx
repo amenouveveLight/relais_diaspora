@@ -3,6 +3,7 @@ import { Navigate, Link, useSearchParams } from 'react-router-dom'
 import { listerDemandes, type TypeDemande } from '../api/demandes'
 import { effacerJeton, lireJeton } from '../lib/session'
 import { ErreurApi } from '../api/client'
+import NavBas from '../components/layout/NavBas'
 import EnTete from '../components/layout/EnTete'
 import Bandeau from '../components/ui/Bandeau'
 import BoutonLien from '../components/ui/BoutonLien'
@@ -47,7 +48,7 @@ export default function Demandes() {
   }
 
   return (
-    <main className="mx-auto max-w-md pb-10">
+    <main className="mx-auto max-w-md pb-24">
       <EnTete
         retour={{ vers: '/app', texte: 'Accueil' }}
         titre="Demandes"
@@ -116,6 +117,7 @@ export default function Demandes() {
           Publier une demande
         </BoutonLien>
       </div>
+      <NavBas />
     </main>
   )
 }
