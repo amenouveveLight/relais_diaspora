@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { ErreurApi } from '../api/client'
 import EnTete from '../components/layout/EnTete'
 import Bouton from '../components/ui/Bouton'
+import BoutonLien from '../components/ui/BoutonLien'
 import { effacerJeton, lireJeton } from '../lib/session'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { deconnexion, moi } from '../api/auth'
@@ -35,8 +36,18 @@ export default function AccueilClient() {
       />
       <div className="flex flex-col gap-4 p-5">
         {isPending && <p className="text-gris-500">Chargement…</p>}
-        {data && <p>Connecté en tant que {data.data.role}.</p>}
-        <Bouton variante="secondaire" chargement={sortie.isPending} onClick={() => sortie.mutate()}>
+        {data && (
+          <>
+            <p>Connecté en tant que {data.data.role}.</p>
+            <BoutonLien to="/app/demandes">Voir les demandes</BoutonLien>
+            {data.data.role === 'CLIENT' && (
+              <BoutonLien to="/app/demandes/nouvelle" variante="secondaire">
+                Publier une demande
+              </BoutonLien>
+            )}
+          </>
+        )}
+        <Bouton variante="fantome" chargement={sortie.isPending} onClick={() => sortie.mutate()}>
           Se déconnecter
         </Bouton>
       </div>
