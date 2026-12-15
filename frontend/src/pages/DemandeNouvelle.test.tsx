@@ -56,7 +56,7 @@ describe('DemandeNouvelle', () => {
   })
 
   it('envoie une course complète avec lignes et budget', async () => {
-    const appel = vi.fn(() =>
+    const appel = vi.fn((_url: string, _options?: RequestInit) =>
       Promise.resolve(reponse({ data: { id_demande: 42, statut: 'PUBLIEE' } }, 201)),
     )
     vi.stubGlobal('fetch', appel)
@@ -70,9 +70,9 @@ describe('DemandeNouvelle', () => {
     await user.click(screen.getByRole('button', { name: 'Publier la demande' }))
 
     expect(await screen.findByText('page detail')).toBeInTheDocument()
-    const [url, options] = appel.mock.calls[0] as [string, RequestInit]
+    const [url, options] = appel.mock.calls[0]
     expect(url).toContain('/demandes')
-    const corps = JSON.parse(options.body as string)
+    const corps = JSON.parse(String(options?.body))
     expect(corps.type).toBe('COURSE')
     expect(corps.budget_max).toBe(15000)
     expect(corps.lignes).toEqual([{ libelle: 'Riz 5 kg', quantite: 1, prix_max: null }])
