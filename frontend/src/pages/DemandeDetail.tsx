@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Navigate, useParams } from 'react-router-dom'
+import { Navigate, useLocation, useParams } from 'react-router-dom'
+import { moi } from '../api/auth'
 import { accepterOffre, listerOffres, voirDemande, type StatutOffre, type TypeDemande } from '../api/demandes'
 import { ErreurApi } from '../api/client'
 import { effacerJeton, lireJeton } from '../lib/session'
 import EnTete from '../components/layout/EnTete'
 import Bandeau from '../components/ui/Bandeau'
 import Bouton from '../components/ui/Bouton'
+import BoutonLien from '../components/ui/BoutonLien'
 import { cn } from '../lib/cn'
 
 const LIBELLES_TYPES: Record<TypeDemande, string> = {
@@ -42,6 +44,14 @@ export default function DemandeDetail() {
   const demandeId = Number(id)
   const jeton = lireJeton()
   const client = useQueryClient()
+  const location = useLocation()
+
+  const profil = useQuery({
+    queryKey: ['moi'],
+    queryFn: () => moi(jeton as string),
+    retry: false,
+    enabled: Boolean(jeton) && Number.isInteger(demandeId),
+  })
 
   const { data, error, isPending } = useQuery({
     queryKey: ['demande', demandeId],
@@ -79,6 +89,12 @@ export default function DemandeDetail() {
     ? demande.details.precision
     : null
 
+  const utilisateur = profil.data?.data
+  const estIntervenant = utilisateur?.role === 'INTERVENANT'
+  const estValide = utilisateur?.validation_intervenant === 'VALIDE'
+  const peutProposer = estIntervenant && estValide && demande?.statut === 'PUBLIEE'
+  const offreDeposee = (location.state as { offreDeposee?: boolean } | null)?.offreDeposee === true
+
   return (
     <main className="mx-auto max-w-md pb-10">
       <EnTete
@@ -91,6 +107,16 @@ export default function DemandeDetail() {
         {error instanceof ErreurApi && (
           <Bandeau type="erreur" titre="Demande indisponible">
             {error.statut === 404 ? 'Cette demande n’existe pas.' : error.message}
+          </Bandeau>
+        )}
+        {offreDeposee && (
+          <Bandeau type="succes" titre="Offre envoyée">
+            Votre proposition a été transmise au client. Vous serez contacté via la messagerie.
+          </Bandeau>
+        )}
+        {estIntervenant && !estValide && demande?.statut === 'PUBLIEE' && (
+          <Bandeau titre="Validation en cours">
+            Votre compte intervenant doit être validé par un responsable pour proposer des offres.
           </Bandeau>
         )}
 
@@ -131,6 +157,12 @@ export default function DemandeDetail() {
                   ))}
                 </ul>
               </section>
+            )}
+
+            {peutProposer && (
+              <BoutonLien to={`/app/demandes/${demandeId}/offre`} variante="secondaire">
+                Faire une offre
+              </BoutonLien>
             )}
 
             {estProprietaire && (
