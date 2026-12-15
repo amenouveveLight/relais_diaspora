@@ -56,7 +56,7 @@ describe('DemandeNouvelle', () => {
   })
 
   it('envoie une course complète avec lignes et budget', async () => {
-    const appel = vi.fn((_url: string, _options?: RequestInit) =>
+    const appel = vi.fn<typeof fetch>(() =>
       Promise.resolve(reponse({ data: { id_demande: 42, statut: 'PUBLIEE' } }, 201)),
     )
     vi.stubGlobal('fetch', appel)
