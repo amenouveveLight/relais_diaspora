@@ -2,11 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router-dom'
 import { moi } from '../../api/auth'
 import { lireJeton } from '../../lib/session'
+import { useEnLigne } from '../../lib/horsLigne'
 import { cn } from '../../lib/cn'
 
 export default function NavBas() {
   const { pathname } = useLocation()
   const jeton = lireJeton()
+  const enLigne = useEnLigne()
 
   const { data } = useQuery({
     queryKey: ['moi'],
@@ -34,6 +36,11 @@ export default function NavBas() {
       aria-label="Navigation principale"
       className="fixed inset-x-0 bottom-0 z-10 border-t border-gris-200 bg-white pb-[env(safe-area-inset-bottom)]"
     >
+      {!enLigne && (
+        <p className="bg-gris-700 px-4 py-1.5 text-center text-xs font-semibold text-white">
+          Hors connexion — les données affichées peuvent être obsolètes.
+        </p>
+      )}
       <ul className="mx-auto flex max-w-md">
         {items.map((item) => (
           <li key={item.to} className="flex-1">

@@ -1,7 +1,9 @@
+import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, Link, useSearchParams } from 'react-router-dom'
-import { listerDemandes, type TypeDemande } from '../api/demandes'
+import { listerDemandes, type Demande, type TypeDemande } from '../api/demandes'
 import { effacerJeton, lireJeton } from '../lib/session'
+import { lireDemandesEnCache, mettreDemandesEnCache } from '../lib/horsLigne'
 import { ErreurApi } from '../api/client'
 import NavBas from '../components/layout/NavBas'
 import EnTete from '../components/layout/EnTete'
@@ -42,6 +44,23 @@ export default function Demandes() {
     retry: false,
   })
 
+  const horsLigne = error instanceof ErreurApi && error.statut === 0
+
+  const cache = useQuery({
+    queryKey: ['demandes-cache', type ?? 'toutes'],
+    queryFn: () =>
+      lireDemandesEnCache()
+        .then((toutes) => ({ data: type ? toutes.filter((d) => d.type === type) : toutes }))
+        .catch(() => ({ data: [] as Demande[] })),
+    enabled: horsLigne,
+    retry: false,
+    staleTime: Infinity,
+  })
+
+  useEffect(() => {
+    if (data?.data.length) void mettreDemandesEnCache(data.data).catch(() => undefined)
+  }, [data])
+
   if (error instanceof ErreurApi && error.statut === 401) {
     effacerJeton()
     return <Navigate to="/connexion" replace />
@@ -74,19 +93,29 @@ export default function Demandes() {
         </nav>
 
         {isPending && <p className="text-gris-500">Chargement…</p>}
-        {error instanceof ErreurApi && (
+        {horsLigne && (
+          <Bandeau type="hors-connexion" titre="Mode hors connexion">
+            Le serveur est injoignable. Voici les missions enregistrées sur cet appareil.
+          </Bandeau>
+        )}
+        {error instanceof ErreurApi && !horsLigne && (
           <Bandeau type="erreur" titre="Chargement impossible">
             {error.message}
           </Bandeau>
         )}
-        {data && data.data.length === 0 && (
+        {horsLigne && cache.data?.data.length === 0 && (
+          <Bandeau titre="Aucune mission enregistrée">
+            Connectez-vous une première fois pour enregistrer les missions sur cet appareil.
+          </Bandeau>
+        )}
+        {data && data.data.length === 0 && !horsLigne && (
           <Bandeau titre="Aucune demande">
             Aucune mission ne correspond à ce filtre pour le moment.
           </Bandeau>
         )}
 
         <ul className="flex flex-col gap-3">
-          {data?.data.map((d) => {
+          {(data?.data ?? (horsLigne ? cache.data?.data : undefined))?.map((d) => {
             const statut = STATUTS[d.statut] ?? STATUTS.PUBLIEE
             return (
               <li key={d.id_demande}>
