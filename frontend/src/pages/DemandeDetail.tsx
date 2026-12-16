@@ -1,9 +1,11 @@
+import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
 import { moi } from '../api/auth'
 import { accepterOffre, listerOffres, voirDemande, type StatutOffre, type TypeDemande } from '../api/demandes'
 import { ErreurApi } from '../api/client'
 import { effacerJeton, lireJeton } from '../lib/session'
+import { lireDemandeEnCache, mettreDemandeEnCache } from '../lib/horsLigne'
 import NavBas from '../components/layout/NavBas'
 import EnTete from '../components/layout/EnTete'
 import Bandeau from '../components/ui/Bandeau'
@@ -61,12 +63,26 @@ export default function DemandeDetail() {
     enabled: Number.isInteger(demandeId),
   })
 
+  const horsLigne = error instanceof ErreurApi && error.statut === 0
+
+  const cache = useQuery({
+    queryKey: ['demande-cache', demandeId],
+    queryFn: () => lireDemandeEnCache(demandeId).catch(() => undefined),
+    enabled: horsLigne && Number.isInteger(demandeId),
+    retry: false,
+    staleTime: Infinity,
+  })
+
+  useEffect(() => {
+    if (data?.data) void mettreDemandeEnCache(data.data).catch(() => undefined)
+  }, [data])
+
   // Le backend réserve la liste des offres au demandeur : un 403 signifie « pas le propriétaire ».
   const offres = useQuery({
     queryKey: ['offres', demandeId],
     queryFn: () => listerOffres(jeton as string, demandeId),
     retry: false,
-    enabled: Number.isInteger(demandeId),
+    enabled: Number.isInteger(demandeId) && !horsLigne,
   })
   const estProprietaire = Array.isArray(offres.data?.data)
 
@@ -84,7 +100,7 @@ export default function DemandeDetail() {
     return <Navigate to="/connexion" replace />
   }
 
-  const demande = data?.data
+  const demande = data?.data ?? cache.data
   const statutDemande = demande ? (STATUTS_DEMANDE[demande.statut] ?? STATUTS_DEMANDE.PUBLIEE) : null
   const precision = demande?.details && typeof demande.details.precision === 'string'
     ? demande.details.precision
@@ -93,7 +109,7 @@ export default function DemandeDetail() {
   const utilisateur = profil.data?.data
   const estIntervenant = utilisateur?.role === 'INTERVENANT'
   const estValide = utilisateur?.validation_intervenant === 'VALIDE'
-  const peutProposer = estIntervenant && estValide && demande?.statut === 'PUBLIEE'
+  const peutProposer = estIntervenant && estValide && demande?.statut === 'PUBLIEE' && !horsLigne
   const offreDeposee = (location.state as { offreDeposee?: boolean } | null)?.offreDeposee === true
 
   return (
@@ -105,7 +121,14 @@ export default function DemandeDetail() {
       />
       <div className="flex flex-col gap-4 p-5">
         {isPending && <p className="text-gris-500">Chargement…</p>}
-        {error instanceof ErreurApi && (
+        {horsLigne && (
+          <Bandeau type="hors-connexion" titre="Mode hors connexion">
+            {demande
+              ? 'Mission enregistrée sur cet appareil. Les offres et actions sont indisponibles hors connexion.'
+              : 'Le serveur est injoignable et cette mission n’est pas enregistrée sur cet appareil.'}
+          </Bandeau>
+        )}
+        {error instanceof ErreurApi && !horsLigne && (
           <Bandeau type="erreur" titre="Demande indisponible">
             {error.statut === 404 ? 'Cette demande n’existe pas.' : error.message}
           </Bandeau>
