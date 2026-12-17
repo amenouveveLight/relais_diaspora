@@ -77,4 +77,23 @@ describe('DemandeNouvelle', () => {
     expect(corps.budget_max).toBe(15000)
     expect(corps.lignes).toEqual([{ libelle: 'Riz 5 kg', quantite: 1, prix_max: null }])
   })
+
+  it('affiche le champ propre au type et l’envoie dans details', async () => {
+    const appel = vi.fn<typeof fetch>(() =>
+      Promise.resolve(reponse({ data: { id_demande: 43, statut: 'PUBLIEE' } }, 201)),
+    )
+    vi.stubGlobal('fetch', appel)
+    const user = userEvent.setup()
+    monter()
+
+    await user.click(screen.getByRole('radio', { name: /Service/ }))
+    await remplirSocle(user)
+    await user.type(screen.getByLabelText('Rendez-vous souhaité'), 'Mardi à 14 h')
+    await user.click(screen.getByRole('button', { name: 'Publier la demande' }))
+
+    expect(await screen.findByText('page detail')).toBeInTheDocument()
+    const appelDemande = appel.mock.calls.find(([u]) => String(u).includes('/demandes'))
+    const corps = JSON.parse(String(appelDemande?.[1]?.body))
+    expect(corps.details).toEqual({ rendez_vous: 'Mardi à 14 h' })
+  })
 })

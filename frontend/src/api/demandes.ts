@@ -48,9 +48,33 @@ export type CorpsDemande = {
   lignes?: LigneCourse[]
 }
 
-export function listerDemandes(jeton: string, type?: TypeDemande) {
-  const requete_type = type ? `?type=${type}` : ''
-  return requete<{ data: Demande[] }>(`/demandes${requete_type}`, { jeton })
+export type MetaDemandes = {
+  current_page: number
+  from: number | null
+  last_page: number
+  per_page: number
+  to: number | null
+  total: number
+  path: string
+}
+
+export type PageDemandes = {
+  data: Demande[]
+  links: {
+    first: string | null
+    last: string | null
+    prev: string | null
+    next: string | null
+  }
+  meta: MetaDemandes
+}
+
+export function listerDemandes(jeton: string, type?: TypeDemande, page?: number) {
+  const parametres = new URLSearchParams()
+  if (type) parametres.set('type', type)
+  if (page && page > 1) parametres.set('page', String(page))
+  const requete_type = parametres.size ? `?${parametres}` : ''
+  return requete<PageDemandes>(`/demandes${requete_type}`, { jeton })
 }
 
 export function publierDemande(jeton: string, corps: CorpsDemande) {

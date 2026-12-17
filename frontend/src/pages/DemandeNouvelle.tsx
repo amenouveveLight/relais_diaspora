@@ -23,6 +23,26 @@ const TYPES_DEMANDE: Array<{ valeur: TypeDemande; label: string; detail: string 
   { valeur: 'CONSTRUCTION', label: 'Chantier', detail: 'Suivi de travaux' },
 ]
 
+const DETAILS_PAR_TYPE: Partial<
+  Record<TypeDemande, { cle: string; label: string; placeholder: string }>
+> = {
+  SERVICE: {
+    cle: 'rendez_vous',
+    label: 'Rendez-vous souhaité',
+    placeholder: 'Ex. Mardi à 14 h, me joindre avant',
+  },
+  MAISON: {
+    cle: 'periode',
+    label: 'Période de garde',
+    placeholder: 'Ex. Du 1er au 15 janvier',
+  },
+  CONSTRUCTION: {
+    cle: 'description_chantier',
+    label: 'Description du chantier',
+    placeholder: 'Ex. Construction d’une villa R+1, gros œuvre',
+  },
+}
+
 const AUJOURD_HUI = new Date().toISOString().slice(0, 10)
 
 export default function DemandeNouvelle() {
@@ -37,6 +57,7 @@ export default function DemandeNouvelle() {
   const [delai, setDelai] = useState('')
   const [adresse, setAdresse] = useState('')
   const [precisions, setPrecisions] = useState('')
+  const [detailSpecifique, setDetailSpecifique] = useState('')
   const [lignes, setLignes] = useState<LigneForm[]>([{ libelle: '', quantite: '1', prix_max: '' }])
   const [erreurs, setErreurs] = useState<Erreurs>({})
   const [messageGlobal, setMessageGlobal] = useState<string | null>(null)
@@ -109,6 +130,10 @@ export default function DemandeNouvelle() {
     setErreurs(r)
     if (Object.values(r).some(Boolean)) return
 
+    const details: Record<string, string> = {}
+    if (precisions.trim()) details.precision = precisions.trim()
+    if (specifique && detailSpecifique.trim()) details[specifique.cle] = detailSpecifique.trim()
+
     const corps: CorpsDemande = {
       type: type as TypeDemande,
       titre: titre.trim(),
@@ -117,7 +142,7 @@ export default function DemandeNouvelle() {
       ...(entier(budget) ? { budget_max: entier(budget) } : {}),
       ...(delai ? { delai_souhaite: delai } : {}),
       ...(adresse.trim() ? { adresse_precise: adresse.trim() } : {}),
-      ...(precisions.trim() ? { details: { precision: precisions.trim() } } : {}),
+      ...(Object.keys(details).length ? { details } : {}),
       ...(type === 'COURSE'
         ? {
             lignes: lignes
@@ -140,6 +165,7 @@ export default function DemandeNouvelle() {
   if (!jeton) return <Navigate to="/connexion" replace />
 
   const estCourse = type === 'COURSE'
+  const specifique = type ? DETAILS_PAR_TYPE[type] : undefined
 
   return (
     <main className="mx-auto max-w-md pb-24">
@@ -211,6 +237,14 @@ export default function DemandeNouvelle() {
             value={precisions}
             onChange={(e) => setPrecisions(e.target.value)}
           />
+          {specifique && (
+            <ZoneTexte
+              label={specifique.label}
+              placeholder={specifique.placeholder}
+              value={detailSpecifique}
+              onChange={(e) => setDetailSpecifique(e.target.value)}
+            />
+          )}
         </div>
 
         {estCourse && (

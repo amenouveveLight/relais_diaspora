@@ -1,4 +1,5 @@
 import { requete } from './client'
+import { ecrireProfil } from '../lib/session'
 
 export type IdentifiantsConnexion = { email: string; mot_de_passe: string }
 
@@ -20,8 +21,10 @@ export function verifierOtp(corps: { email: string; code: string }) {
   return requete<{ token: string }>('/auth/otp/verify', { methode: 'POST', corps })
 }
 
-export function moi(jeton: string) {
-  return requete<{ data: Utilisateur }>('/auth/me', { jeton })
+export async function moi(jeton: string) {
+  const reponse = await requete<{ data: Utilisateur }>('/auth/me', { jeton })
+  ecrireProfil(reponse.data)
+  return reponse
 }
 export function deconnexion(jeton: string) {
   return requete<unknown>('/auth/logout', { methode: 'POST', jeton })

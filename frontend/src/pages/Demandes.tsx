@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Navigate, Link, useSearchParams } from 'react-router-dom'
 import { listerDemandes, type Demande, type TypeDemande } from '../api/demandes'
 import { effacerJeton, lireJeton } from '../lib/session'
@@ -8,6 +8,7 @@ import { ErreurApi } from '../api/client'
 import NavBas from '../components/layout/NavBas'
 import EnTete from '../components/layout/EnTete'
 import Bandeau from '../components/ui/Bandeau'
+import Bouton from '../components/ui/Bouton'
 import BoutonLien from '../components/ui/BoutonLien'
 import { cn } from '../lib/cn'
 
@@ -38,13 +39,19 @@ export default function Demandes() {
   const brut = parametres.get('type')
   const type = TYPES.some((t) => t.valeur === brut) ? (brut as TypeDemande) : undefined
 
-  const { data, error, isPending } = useQuery({
-    queryKey: ['demandes', type ?? 'toutes'],
-    queryFn: () => listerDemandes(jeton as string, type ?? undefined),
-    retry: false,
-  })
+  const { data, error, isPending, fetchNextPage, hasNextPage, isFetchingNextPage } =
+    useInfiniteQuery({
+      queryKey: ['demandes', type ?? 'toutes'],
+      queryFn: ({ pageParam }) => listerDemandes(jeton as string, type ?? undefined, pageParam),
+      initialPageParam: 1,
+      getNextPageParam: (page) =>
+        page.meta && page.meta.current_page < page.meta.last_page
+          ? page.meta.current_page + 1
+          : undefined,
+      retry: false,
+    })
 
-  const horsLigne = error instanceof ErreurApi && error.statut === 0
+  const horsLigne = !data && error instanceof ErreurApi && error.statut === 0
 
   const cache = useQuery({
     queryKey: ['demandes-cache', type ?? 'toutes'],
@@ -57,14 +64,19 @@ export default function Demandes() {
     staleTime: Infinity,
   })
 
+  const enLigne = data?.pages.flatMap((p) => p.data) ?? []
+
   useEffect(() => {
-    if (data?.data.length) void mettreDemandesEnCache(data.data).catch(() => undefined)
+    const toutes = data?.pages.flatMap((p) => p.data) ?? []
+    if (toutes.length) void mettreDemandesEnCache(toutes).catch(() => undefined)
   }, [data])
 
   if (error instanceof ErreurApi && error.statut === 401) {
     effacerJeton()
     return <Navigate to="/connexion" replace />
   }
+
+  const liste = horsLigne ? cache.data?.data : enLigne
 
   return (
     <main className="mx-auto max-w-md pb-24">
@@ -108,14 +120,14 @@ export default function Demandes() {
             Connectez-vous une première fois pour enregistrer les missions sur cet appareil.
           </Bandeau>
         )}
-        {data && data.data.length === 0 && !horsLigne && (
+        {!horsLigne && !isPending && !error && enLigne.length === 0 && (
           <Bandeau titre="Aucune demande">
             Aucune mission ne correspond à ce filtre pour le moment.
           </Bandeau>
         )}
 
         <ul className="flex flex-col gap-3">
-          {(data?.data ?? (horsLigne ? cache.data?.data : undefined))?.map((d) => {
+          {liste?.map((d) => {
             const statut = STATUTS[d.statut] ?? STATUTS.PUBLIEE
             return (
               <li key={d.id_demande}>
@@ -141,6 +153,16 @@ export default function Demandes() {
             )
           })}
         </ul>
+
+        {hasNextPage && (
+          <Bouton
+            variante="secondaire"
+            chargement={isFetchingNextPage}
+            onClick={() => void fetchNextPage()}
+          >
+            Charger plus de missions
+          </Bouton>
+        )}
 
         <BoutonLien to="/app/demandes/nouvelle" variante="secondaire">
           Publier une demande
