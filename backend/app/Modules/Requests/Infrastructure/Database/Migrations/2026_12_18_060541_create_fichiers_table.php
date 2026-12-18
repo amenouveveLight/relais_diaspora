@@ -29,12 +29,12 @@ return new class extends Migration
         });
 
         DB::statement("ALTER TABLE fichiers ADD CONSTRAINT fichiers_usage_check CHECK (usage IN ('PREUVE','DEVIS','PIECE','RECEPU'))");
-        DB::statement("ALTER TABLE fichiers ADD CONSTRAINT fichiers_taille_check CHECK (taille > 0)");
-        DB::statement("ALTER TABLE fichiers ADD CONSTRAINT fichiers_proprietaire_check CHECK (
+        DB::statement('ALTER TABLE fichiers ADD CONSTRAINT fichiers_taille_check CHECK (taille > 0)');
+        DB::statement('ALTER TABLE fichiers ADD CONSTRAINT fichiers_proprietaire_check CHECK (
             (etape_id IS NOT NULL AND offre_id IS NULL AND profil_id IS NULL) OR
             (etape_id IS NULL AND offre_id IS NOT NULL AND profil_id IS NULL) OR
             (etape_id IS NULL AND offre_id IS NULL AND profil_id IS NOT NULL)
-        )");
+        )');
     }
 
     public function down(): void

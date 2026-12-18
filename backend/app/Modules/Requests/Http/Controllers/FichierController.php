@@ -11,6 +11,7 @@ use App\Modules\Requests\Infrastructure\Models\Offre;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class FichierController extends Controller
 {
@@ -85,7 +86,7 @@ final class FichierController extends Controller
         ], 201);
     }
 
-    public function telecharger(Request $request, int $fichier): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    public function telecharger(Request $request, int $fichier): BinaryFileResponse
     {
         $fichierModel = Fichier::findOrFail($fichier);
         $utilisateurId = (int) $request->user()->getAuthIdentifier();

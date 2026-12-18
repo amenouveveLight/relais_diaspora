@@ -17,17 +17,14 @@ use App\Modules\Requests\Application\StockerFichier;
 use App\Modules\Requests\Domain\ActeurMissionNonAutorise;
 use App\Modules\Requests\Domain\CodeRemiseInvalide;
 use App\Modules\Requests\Domain\CodeRemiseNonDisponible;
-use App\Modules\Requests\Domain\DescriptionContientContact;
 use App\Modules\Requests\Domain\TransitionMissionInvalide;
 use App\Modules\Requests\Domain\UsageFichier;
-use App\Modules\Requests\Http\Requests\DeposerFichierRequest;
 use App\Modules\Requests\Infrastructure\Models\EtapeMission;
 use App\Modules\Requests\Infrastructure\Models\Fichier;
 use App\Modules\Requests\Infrastructure\Models\Mission;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class MissionController extends Controller

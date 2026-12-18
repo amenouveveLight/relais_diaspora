@@ -65,6 +65,6 @@ final class StockerFichier
 
     private function genererNomStockage(string $extension): string
     {
-        return Str::random(40) . '.' . $extension;
+        return Str::random(40).'.'.$extension;
     }
 }

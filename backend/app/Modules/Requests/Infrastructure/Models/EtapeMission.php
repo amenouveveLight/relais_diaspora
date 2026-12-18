@@ -3,6 +3,7 @@
 namespace App\Modules\Requests\Infrastructure\Models;
 
 use App\Modules\Requests\Domain\StatutMission;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,7 +17,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $description
  * @property Carbon $date_creation
  * @property Mission $mission
- * @property \Illuminate\Database\Eloquent\Collection<int, Fichier> $fichiers
+ * @property Collection<int, Fichier> $fichiers
  */
 class EtapeMission extends Model
 {
