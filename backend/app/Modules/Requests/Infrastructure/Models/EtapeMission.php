@@ -5,6 +5,7 @@ namespace App\Modules\Requests\Infrastructure\Models;
 use App\Modules\Requests\Domain\StatutMission;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -15,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $description
  * @property Carbon $date_creation
  * @property Mission $mission
+ * @property \Illuminate\Database\Eloquent\Collection<int, Fichier> $fichiers
  */
 class EtapeMission extends Model
 {
@@ -40,5 +42,11 @@ class EtapeMission extends Model
     public function mission(): BelongsTo
     {
         return $this->belongsTo(Mission::class, 'mission_id', 'id_mission');
+    }
+
+    /** @return HasMany<Fichier, $this> */
+    public function fichiers(): HasMany
+    {
+        return $this->hasMany(Fichier::class, 'etape_id', 'id_etape');
     }
 }
