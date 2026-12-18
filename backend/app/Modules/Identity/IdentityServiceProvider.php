@@ -3,8 +3,10 @@
 namespace App\Modules\Identity;
 
 use App\Modules\Identity\Application\Ports\EnvoyeurCodeOtp;
+use App\Modules\Identity\Domain\GestionUtilisateurModeration;
 use App\Modules\Identity\Infrastructure\Annuaire\AnnuaireIntervenantsEloquent;
 use App\Modules\Identity\Infrastructure\Notifications\EnvoyeurOtpLog;
+use App\Modules\Identity\Infrastructure\Services\GestionUtilisateurModerationEloquent;
 use App\Modules\Requests\Domain\AnnuaireIntervenants;
 use App\Modules\Shared\ModuleServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -25,6 +27,7 @@ final class IdentityServiceProvider extends ModuleServiceProvider
 
         $this->app->bind(EnvoyeurCodeOtp::class, EnvoyeurOtpLog::class);
         $this->app->bind(AnnuaireIntervenants::class, AnnuaireIntervenantsEloquent::class);   // ← la nouvelle ligne
+        $this->app->bind(GestionUtilisateurModeration::class, GestionUtilisateurModerationEloquent::class);
     }
 
     public function boot(): void

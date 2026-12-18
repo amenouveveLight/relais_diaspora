@@ -4,6 +4,7 @@ namespace App\Modules\Requests\Infrastructure\Models;
 
 use App\Modules\Requests\Domain\StatutOffre;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -37,5 +38,11 @@ class Offre extends Model
             'delai_jours' => 'integer',
             'date_creation' => 'datetime',
         ];
+    }
+
+    /** @return HasOne<Mission, $this> */
+    public function mission(): HasOne
+    {
+        return $this->hasOne(Mission::class, 'offre_id', 'id_offre');
     }
 }

@@ -8,6 +8,7 @@ use App\Modules\Requests\Application\DeposerOffre;
 use App\Modules\Requests\Application\OffreADeposer;
 use App\Modules\Requests\Domain\DemandeDUnAutre;
 use App\Modules\Requests\Domain\DemandeFermee;
+use App\Modules\Requests\Domain\DescriptionContientContact;
 use App\Modules\Requests\Domain\IntervenantNonValide;
 use App\Modules\Requests\Domain\MontantAuDessusDuBudget;
 use App\Modules\Requests\Domain\OffreDejaDeposee;
@@ -36,7 +37,7 @@ class OffreController extends Controller
                 montant: (int) $donnees['montant'],
                 delaiJours: (int) $donnees['delai_jours'],
             ));
-        } catch (IntervenantNonValide|OffreSurSaDemande $erreur) {
+        } catch (IntervenantNonValide|OffreSurSaDemande|DescriptionContientContact $erreur) {
             return response()->json(['message' => $erreur->getMessage()], 403);
         } catch (DemandeFermee|OffreDejaDeposee $erreur) {
             return response()->json(['message' => $erreur->getMessage()], 409);

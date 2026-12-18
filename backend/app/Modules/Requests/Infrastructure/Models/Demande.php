@@ -6,6 +6,7 @@ use App\Modules\Requests\Domain\StatutDemande;
 use App\Modules\Requests\Domain\TypeDemande;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -57,5 +58,11 @@ class Demande extends Model
     public function lignes(): HasMany
     {
         return $this->hasMany(LigneCourse::class, 'demande_id', 'id_demande');
+    }
+
+    /** @return HasOne<Mission, $this> */
+    public function mission(): HasOne
+    {
+        return $this->hasOne(Mission::class, 'demande_id', 'id_demande');
     }
 }

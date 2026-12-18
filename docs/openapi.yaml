@@ -378,11 +378,190 @@ paths:
           description: Offre inconnue.
         "409":
           description: Demande fermée, ou offre qui n'est plus disponible (déjà retenue, refusée ou retirée).
+  /demandes/{demande}/mission:
+    get:
+      summary: Lire la mission attribuée à une demande
+      description: Réservé au client et à l'intervenant retenu.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: demande
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: La mission et son historique d'étapes.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Mission"
+        "404":
+          description: Mission absente ou utilisateur non participant.
+  /missions/{mission}/demarrer:
+    post:
+      summary: Démarrer une mission (intervenant retenu)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/MissionId"
+      responses:
+        "200":
+          description: Mission passée à EN_COURS.
+        "403":
+          description: L'utilisateur n'est pas l'intervenant retenu.
+        "409":
+          description: Transition non autorisée.
+  /missions/{mission}/etapes:
+    post:
+      summary: Déposer une étape de mission
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/MissionId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [description]
+              properties:
+                description:
+                  type: string
+                  maxLength: 5000
+      responses:
+        "200":
+          description: Étape enregistrée et mission passée à PREUVE_DEPOSEE.
+        "403":
+          description: L'utilisateur n'est pas l'intervenant retenu.
+        "409":
+          description: Transition non autorisée.
+  /missions/{mission}/en-route:
+    post:
+      summary: Signaler le départ en route
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/MissionId"
+      responses:
+        "200":
+          description: Mission passée à EN_ROUTE.
+        "403":
+          description: L'utilisateur n'est pas l'intervenant retenu.
+        "409":
+          description: Transition non autorisée.
+  /missions/{mission}/livrer:
+    post:
+      summary: Signaler la livraison
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/MissionId"
+      responses:
+        "200":
+          description: Mission passée à LIVREE.
+        "403":
+          description: L'utilisateur n'est pas l'intervenant retenu.
+        "409":
+          description: Transition non autorisée.
+  /missions/{mission}/confirmer:
+    post:
+      summary: Confirmer la réception avec le code de remise (client)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/MissionId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  pattern: "^\\d{6}$"
+      responses:
+        "200":
+          description: Mission confirmée; le code est consommé.
+        "403":
+          description: L'utilisateur n'est pas le client de la mission.
+        "409":
+          description: Transition non autorisée.
+        "422":
+          description: Code invalide, déjà utilisé ou champ invalide.
+  /missions/{mission}/annuler:
+    post:
+      summary: Annuler une mission non terminée
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/MissionId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                raison:
+                  type: [string, "null"]
+                  maxLength: 1000
+      responses:
+        "200":
+          description: Mission annulée.
+        "403":
+          description: L'utilisateur ne participe pas à la mission.
+        "409":
+          description: Mission déjà terminée.
+  /missions/{mission}/code-remise:
+    get:
+      summary: Générer le code de remise (client)
+      description: >-
+        Le code en clair n'est retourné qu'à sa création. Les appels suivants
+        indiquent qu'il existe déjà; le hash n'est jamais exposé.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/MissionId"
+      responses:
+        "200":
+          description: Code créé ou code déjà généré.
+        "403":
+          description: L'utilisateur n'est pas le client de la mission.
+        "409":
+          description: Mission dans un état où le code n'est pas disponible.
+  /missions/{mission}/code-remise/regenerer:
+    post:
+      summary: Régénérer le code de remise non consommé (client)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/MissionId"
+      responses:
+        "200":
+          description: Nouveau code à transmettre pour la remise.
+        "403":
+          description: L'utilisateur n'est pas le client de la mission.
+        "409":
+          description: Code déjà consommé ou mission dans un état invalide.
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
+  parameters:
+    MissionId:
+      name: mission
+      in: path
+      required: true
+      schema:
+        type: integer
   responses:
     Validation:
       description: Données invalides.
@@ -471,6 +650,50 @@ components:
     StatutOffre:
       type: string
       enum: [EN_ATTENTE, RETENUE, REFUSEE, RETIREE]
+    StatutMission:
+      type: string
+      enum: [ATTRIBUEE, EN_COURS, PREUVE_DEPOSEE, EN_ROUTE, LIVREE, CONFIRMEE, ANNULEE]
+    Mission:
+      type: object
+      properties:
+        id_mission:
+          type: integer
+        demande_id:
+          type: integer
+        offre_id:
+          type: integer
+        statut:
+          $ref: "#/components/schemas/StatutMission"
+        date_creation:
+          type: string
+          format: date-time
+        date_modification:
+          type: [string, "null"]
+          format: date-time
+        date_debut:
+          type: [string, "null"]
+          format: date-time
+        date_cloture:
+          type: [string, "null"]
+          format: date-time
+        etapes:
+          type: array
+          items:
+            $ref: "#/components/schemas/EtapeMission"
+    EtapeMission:
+      type: object
+      properties:
+        id_etape:
+          type: integer
+        acteur_id:
+          type: integer
+        statut:
+          $ref: "#/components/schemas/StatutMission"
+        description:
+          type: [string, "null"]
+        date_creation:
+          type: string
+          format: date-time
     LigneCourse:
       type: object
       required: [libelle, quantite]

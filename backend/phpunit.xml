@@ -24,7 +24,11 @@
         <env name="BROADCAST_CONNECTION" value="null"  force="true"/>
         <env name="CACHE_STORE" value="array"  force="true"/>
         <env name="DB_CONNECTION" value="pgsql"  force="true"/>
-        <env name="DB_DATABASE" value="relais_test"  force="true"/>
+        <env name="DB_HOST" value="postgres"  force="true"/>
+        <env name="DB_PORT" value="5432"  force="true"/>
+        <env name="DB_DATABASE" value="relais_diaspora"  force="true"/>
+        <env name="DB_USERNAME" value="relais_diaspora"  force="true"/>
+        <env name="DB_PASSWORD" value="0d1db5208b3f82000fca0f61f80a175c"  force="true"/>
         <env name="DB_URL" value=""  force="true"/>
         <env name="MAIL_MAILER" value="array"  force="true"/>
         <env name="QUEUE_CONNECTION" value="sync"  force="true"/>

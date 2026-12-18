@@ -6,8 +6,11 @@ use App\Modules\Requests\Domain\DemandeDUnAutre;
 use App\Modules\Requests\Domain\DemandeFermee;
 use App\Modules\Requests\Domain\OffreIndisponible;
 use App\Modules\Requests\Domain\StatutDemande;
+use App\Modules\Requests\Domain\StatutMission;
 use App\Modules\Requests\Domain\StatutOffre;
 use App\Modules\Requests\Infrastructure\Models\Demande;
+use App\Modules\Requests\Infrastructure\Models\EtapeMission;
+use App\Modules\Requests\Infrastructure\Models\Mission;
 use App\Modules\Requests\Infrastructure\Models\Offre;
 use Illuminate\Support\Facades\DB;
 
@@ -50,6 +53,20 @@ final class ChoisirOffre
 
             $demande->statut = StatutDemande::Attribuee;
             $demande->save();
+
+            $mission = Mission::query()->create([
+                'demande_id' => $demande->id_demande,
+                'offre_id' => $offre->id_offre,
+                'client_id' => $demande->demandeur_id,
+                'intervenant_id' => $offre->intervenant_id,
+                'statut' => StatutMission::Attribuee,
+            ]);
+            EtapeMission::query()->create([
+                'mission_id' => $mission->id_mission,
+                'acteur_id' => $clientId,
+                'statut' => StatutMission::Attribuee,
+                'description' => 'Mission créée après acceptation de l’offre.',
+            ]);
 
             return $offre;
         });

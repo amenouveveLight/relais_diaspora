@@ -122,6 +122,27 @@ it('refuse la publication sans jeton', function () {
     $this->postJson(URL_DEMANDES, donneesDemande())->assertUnauthorized();
 });
 
+it('modère les champs publics de la demande et les détails textuels', function (array $surcharge) {
+    clientConnecte();
+
+    $this->postJson(URL_DEMANDES, donneesDemande($surcharge))
+        ->assertForbidden();
+})->with([
+    [['titre' => 'Appelez-moi au 90 12 34 56']],
+    [['lieu' => 'Contactez-moi sur WhatsApp']],
+    [['details' => ['instructions' => 'Mon numéro 90123456']]],
+    [['type' => 'COURSE', 'budget_max' => 25000, 'lignes' => [['libelle' => 'Écrivez-moi kofi@example.com', 'quantite' => 1]]]],
+]);
+
+it('laisse passer les prix, quantités, dates et références de commande', function () {
+    clientConnecte();
+
+    $this->postJson(URL_DEMANDES, donneesDemande([
+        'titre' => 'Acheter 25 kg de riz à 12000 FCFA',
+        'description' => 'Livraison le 2026-04-15 pour la commande CMD-123.',
+    ]))->assertCreated();
+});
+
 it('ignore le demandeur et le statut envoyés dans le corps', function () {
     $client = clientConnecte();
     $autre = Utilisateur::factory()->create();

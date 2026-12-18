@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Requests\Application\DemandeAPublier;
 use App\Modules\Requests\Application\PeutVoirAdressePrecise;
 use App\Modules\Requests\Application\PublierDemande;
+use App\Modules\Requests\Domain\DescriptionContientContact;
 use App\Modules\Requests\Domain\StatutDemande;
 use App\Modules\Requests\Domain\TypeDemande;
 use App\Modules\Requests\Http\Requests\PublierDemandeRequest;
@@ -37,24 +38,28 @@ class DemandeController extends Controller
     {
         $donnees = $request->validated();
 
-        $demande = $publierDemande->executer(new DemandeAPublier(
-            demandeurId: (int) $request->user()->getAuthIdentifier(),
-            type: TypeDemande::from($donnees['type']),
-            titre: $donnees['titre'],
-            description: $donnees['description'],
-            lieu: $donnees['lieu'],
-            budgetMax: isset($donnees['budget_max']) ? (int) $donnees['budget_max'] : null,
-            delaiSouhaite: $donnees['delai_souhaite'] ?? null,
-            details: $donnees['details'] ?? null,
-            adressePrecise: $donnees['adresse_precise'] ?? null,
-            lignes: array_map(fn (array $ligne) => [
-                'libelle' => $ligne['libelle'],
-                'quantite' => (int) $ligne['quantite'],
-                'prix_max' => isset($ligne['prix_max']) ? (int) $ligne['prix_max'] : null,
-            ], $donnees['lignes'] ?? []),
-        ));
+        try {
+            $demande = $publierDemande->executer(new DemandeAPublier(
+                demandeurId: (int) $request->user()->getAuthIdentifier(),
+                type: TypeDemande::from($donnees['type']),
+                titre: $donnees['titre'],
+                description: $donnees['description'],
+                lieu: $donnees['lieu'],
+                budgetMax: isset($donnees['budget_max']) ? (int) $donnees['budget_max'] : null,
+                delaiSouhaite: $donnees['delai_souhaite'] ?? null,
+                details: $donnees['details'] ?? null,
+                adressePrecise: $donnees['adresse_precise'] ?? null,
+                lignes: array_map(fn (array $ligne) => [
+                    'libelle' => $ligne['libelle'],
+                    'quantite' => (int) $ligne['quantite'],
+                    'prix_max' => isset($ligne['prix_max']) ? (int) $ligne['prix_max'] : null,
+                ], $donnees['lignes'] ?? []),
+            ));
 
-        return (new DemandeResource($demande))->response()->setStatusCode(201);
+            return (new DemandeResource($demande))->response()->setStatusCode(201);
+        } catch (DescriptionContientContact $e) {
+            return response()->json(['message' => $e->getMessage()], 403);
+        }
     }
 
     public function show(Request $request, Demande $demande, PeutVoirAdressePrecise $peutVoir): JsonResponse

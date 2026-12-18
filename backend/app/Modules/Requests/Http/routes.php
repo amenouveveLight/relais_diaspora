@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Requests\Http\Controllers\DemandeController;
+use App\Modules\Requests\Http\Controllers\MissionController;
 use App\Modules\Requests\Http\Controllers\OffreController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,4 +14,21 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('demandes/{demande}/offres', [OffreController::class, 'index'])->middleware('role:CLIENT');
     Route::post('offres/{offre}/accepter', [OffreController::class, 'accepter'])->middleware('role:CLIENT');
     Route::get('demandes/{demande}', [DemandeController::class, 'show']);
+    Route::get('demandes/{demande}/mission', [MissionController::class, 'showForDemande']);
+
+    Route::middleware('role:INTERVENANT')->group(function () {
+        Route::post('missions/{mission}/demarrer', [MissionController::class, 'demarrer']);
+        Route::post('missions/{mission}/etapes', [MissionController::class, 'deposerEtape']);
+        Route::post('missions/{mission}/en-route', [MissionController::class, 'mettreEnRoute']);
+        Route::post('missions/{mission}/livrer', [MissionController::class, 'livrer']);
+    });
+
+    Route::middleware('role:CLIENT')->group(function () {
+        Route::get('missions/{mission}/code-remise', [MissionController::class, 'afficherCodeRemise']);
+        Route::post('missions/{mission}/code-remise/regenerer', [MissionController::class, 'regenererCodeRemise']);
+        Route::post('missions/{mission}/confirmer', [MissionController::class, 'confirmer']);
+    });
+
+    Route::post('missions/{mission}/annuler', [MissionController::class, 'annuler'])
+        ->middleware('role:CLIENT,INTERVENANT');
 });

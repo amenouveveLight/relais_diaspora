@@ -2,6 +2,8 @@
 
 use App\Modules\Identity\Domain\Role;
 use App\Modules\Identity\Infrastructure\Models\Utilisateur;
+use App\Modules\Requests\Domain\StatutMission;
+use App\Modules\Requests\Infrastructure\Models\Mission;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 
@@ -52,7 +54,9 @@ it('retient l\'offre choisie, refuse les autres et attribue la demande', functio
     expect(statutOffre($choisie))->toBe('RETENUE')
         ->and(statutOffre($autre))->toBe('REFUSEE')
         ->and(statutOffre($troisieme))->toBe('REFUSEE')
-        ->and(statutDemande($demande))->toBe('ATTRIBUEE');
+        ->and(statutDemande($demande))->toBe('ATTRIBUEE')
+        ->and(Mission::query()->where('demande_id', $demande)->count())->toBe(1)
+        ->and(Mission::query()->where('demande_id', $demande)->value('statut'))->toBe(StatutMission::Attribuee);
 });
 
 it('refuse une seconde acceptation avec un 409', function () {

@@ -33,3 +33,8 @@ acme.json
 .DS_Store
 Thumbs.db
 docker-compose.override.yml
+
+.claude/
+sauvegarde.sql
+moderation.txt
+tests.txt

@@ -2,9 +2,11 @@
 
 namespace App\Modules\Identity\Http\Requests;
 
+use App\Modules\Moderation\Domain\ReglesDetection;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\Validator;
 
 class InscriptionRequest extends FormRequest
 {
@@ -19,6 +21,22 @@ class InscriptionRequest extends FormRequest
             'email' => mb_strtolower(trim((string) $this->input('email'))),
             'pseudonyme' => trim((string) $this->input('pseudonyme')),
         ]);
+    }
+
+    /** @return array<int, \Closure> */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->has('pseudonyme')) {
+                    return;
+                }
+
+                if (ReglesDetection::detecterToutes((string) $this->input('pseudonyme')) !== []) {
+                    $validator->errors()->add('pseudonyme', 'Le pseudonyme ne peut pas contenir de coordonnées ni proposer un contact.');
+                }
+            },
+        ];
     }
 
     /** @return array<string, array<int, mixed>> */

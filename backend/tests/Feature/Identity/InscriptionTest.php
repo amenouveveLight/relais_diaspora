@@ -96,6 +96,12 @@ it('refuse le pseudonyme :dataset qui ressemble à un contact', function (string
         ->assertJsonValidationErrors('pseudonyme');
 })->with(['90123456', 'kofi@gmail.com', 'kofi 90 12']);
 
+it('refuse un pseudonyme demandant le contact du responsable', function () {
+    $this->postJson('/api/v1/auth/register', donneesInscription(['pseudonyme' => 'manager_contact']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('pseudonyme');
+});
+
 it('refuse un mot de passe trop faible ou non confirmé', function () {
     $this->postJson('/api/v1/auth/register', donneesInscription(['mot_de_passe' => 'court1', 'mot_de_passe_confirmation' => 'court1']))
         ->assertJsonValidationErrors('mot_de_passe');

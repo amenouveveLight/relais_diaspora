@@ -2,8 +2,11 @@
 
 namespace App\Modules\Requests\Application;
 
+use App\Modules\Moderation\Domain\AnalyseurTexteModeration;
+use App\Modules\Moderation\Domain\DecisionModeration;
 use App\Modules\Requests\Domain\AnnuaireIntervenants;
 use App\Modules\Requests\Domain\DemandeFermee;
+use App\Modules\Requests\Domain\DescriptionContientContact;
 use App\Modules\Requests\Domain\IntervenantNonValide;
 use App\Modules\Requests\Domain\MontantAuDessusDuBudget;
 use App\Modules\Requests\Domain\OffreDejaDeposee;
@@ -17,7 +20,10 @@ use Illuminate\Support\Facades\DB;
 
 final class DeposerOffre
 {
-    public function __construct(private readonly AnnuaireIntervenants $annuaire) {}
+    public function __construct(
+        private readonly AnnuaireIntervenants $annuaire,
+        private readonly AnalyseurTexteModeration $analyser,
+    ) {}
 
     /**
      * @throws IntervenantNonValide
@@ -25,11 +31,25 @@ final class DeposerOffre
      * @throws OffreSurSaDemande
      * @throws MontantAuDessusDuBudget
      * @throws OffreDejaDeposee
+     * @throws DescriptionContientContact
      */
     public function executer(OffreADeposer $commande): Offre
     {
         if (! $this->annuaire->estValide($commande->intervenantId)) {
             throw new IntervenantNonValide;
+        }
+
+        $resultat = $this->analyser->executer(
+            $commande->proposition,
+            $commande->intervenantId,
+            'OFFRE_PROPOSITION',
+            $commande->demandeId,
+        );
+
+        if ($resultat->decision !== DecisionModeration::Autoriser) {
+            throw new DescriptionContientContact(
+                'La proposition de l\'offre contient des informations de contact non autorisées.'
+            );
         }
 
         return DB::transaction(function () use ($commande): Offre {

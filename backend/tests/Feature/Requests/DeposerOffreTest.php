@@ -166,6 +166,23 @@ it('ignore l\'intervenant et le statut envoyés dans le corps', function () {
         ->and($ligne->statut)->toBe('EN_ATTENTE');
 });
 
+it('refuse une offre dont la proposition contient des coordonnées et journalise le blocage', function () {
+    $intervenant = offreIntervenant();
+    Sanctum::actingAs($intervenant);
+    $demande = offreDemande();
+
+    $this->postJson(urlOffres($demande), offreDonnees([
+        'proposition' => 'Appelez-moi au 90 12 34 56 pour organiser la livraison.',
+    ]))->assertForbidden();
+
+    expect(DB::table('offres')->count())->toBe(0);
+    $this->assertDatabaseHas('detections', [
+        'utilisateur_id' => $intervenant->id_utilisateur,
+        'type_contenu' => 'OFFRE_PROPOSITION',
+        'contenu_id' => $demande,
+    ]);
+});
+
 it('refuse une offre mal formée : :dataset', function (array $corps) {
     Sanctum::actingAs(offreIntervenant());
     $demande = offreDemande();

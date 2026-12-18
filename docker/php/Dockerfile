@@ -1,7 +1,8 @@
 FROM php:8.4-fpm-alpine
 RUN apk upgrade --no-cache
-RUN apk add --no-cache postgresql-dev libzip-dev icu-dev $PHPIZE_DEPS \
-    && docker-php-ext-install pdo_pgsql pcntl bcmath intl zip \
+RUN apk add --no-cache postgresql-dev libzip-dev icu-dev libpng-dev libjpeg-turbo-dev freetype-dev $PHPIZE_DEPS \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install pdo_pgsql pcntl bcmath intl zip gd \
     && pecl install redis \
     && docker-php-ext-enable redis \
     && apk del $PHPIZE_DEPS
