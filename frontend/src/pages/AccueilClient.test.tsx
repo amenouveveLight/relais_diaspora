@@ -46,4 +46,57 @@ describe('AccueilClient', () => {
     const appelLogout = appel.mock.calls.find(([url]) => url.endsWith('/auth/logout'))
     expect(appelLogout).toBeDefined()
   })
+
+  it('affiche le statut de validation d’un intervenant en attente', async () => {
+    const intervenant = {
+      data: {
+        id: 2,
+        pseudonyme: 'livreur_demo',
+        role: 'INTERVENANT',
+        validation_intervenant: 'EN_ATTENTE',
+      },
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(reponse(200, intervenant))),
+    )
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const router = createMemoryRouter([{ path: '/app', element: <AccueilClient /> }], {
+      initialEntries: ['/app'],
+    })
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+
+    expect(await screen.findByText('Validation en cours')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Voir les missions' })).toBeInTheDocument()
+  })
+
+  it('affiche le statut validé d’un intervenant', async () => {
+    const intervenant = {
+      data: {
+        id: 3,
+        pseudonyme: 'gardien_demo',
+        role: 'INTERVENANT',
+        validation_intervenant: 'VALIDE',
+      },
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(reponse(200, intervenant))),
+    )
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const router = createMemoryRouter([{ path: '/app', element: <AccueilClient /> }], {
+      initialEntries: ['/app'],
+    })
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+
+    expect(await screen.findByText('Compte validé')).toBeInTheDocument()
+  })
 })
