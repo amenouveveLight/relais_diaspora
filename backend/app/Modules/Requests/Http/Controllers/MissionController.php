@@ -4,6 +4,7 @@ namespace App\Modules\Requests\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Identity\Domain\Role;
+use App\Modules\Moderation\Application\AnalyserTexte;
 use App\Modules\Requests\Application\AnnulerMission;
 use App\Modules\Requests\Application\ConfirmerMission;
 use App\Modules\Requests\Application\DemarrerMission;
@@ -12,15 +13,21 @@ use App\Modules\Requests\Application\GenererCodeRemiseMission;
 use App\Modules\Requests\Application\LivrerMission;
 use App\Modules\Requests\Application\MettreEnRouteMission;
 use App\Modules\Requests\Application\RegenererCodeRemiseMission;
+use App\Modules\Requests\Application\StockerFichier;
 use App\Modules\Requests\Domain\ActeurMissionNonAutorise;
 use App\Modules\Requests\Domain\CodeRemiseInvalide;
 use App\Modules\Requests\Domain\CodeRemiseNonDisponible;
+use App\Modules\Requests\Domain\DescriptionContientContact;
 use App\Modules\Requests\Domain\TransitionMissionInvalide;
+use App\Modules\Requests\Domain\UsageFichier;
+use App\Modules\Requests\Http\Requests\DeposerFichierRequest;
 use App\Modules\Requests\Infrastructure\Models\EtapeMission;
+use App\Modules\Requests\Infrastructure\Models\Fichier;
 use App\Modules\Requests\Infrastructure\Models\Mission;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class MissionController extends Controller
@@ -46,17 +53,63 @@ final class MissionController extends Controller
         ));
     }
 
-    public function deposerEtape(Request $request, int $mission, DeposerEtapeMission $deposer): JsonResponse
-    {
+    public function deposerEtape(
+        Request $request,
+        int $mission,
+        DeposerEtapeMission $deposer,
+        AnalyserTexte $analyser,
+        StockerFichier $stocker,
+    ): JsonResponse {
         $donnees = $request->validate([
             'description' => ['required', 'string', 'min:1', 'max:5000'],
+            'fichiers' => ['nullable', 'array', 'max:10'],
+            'fichiers.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp'],
         ]);
 
-        return $this->transitionResponse(fn () => $deposer->executer(
-            $mission,
-            (int) $request->user()->getAuthIdentifier(),
-            $donnees['description'],
-        ));
+        $resultatAnalyse = $analyser->executer($donnees['description']);
+
+        if ($resultatAnalyse->aContact()) {
+            throw ValidationException::withMessages(['description' => ['La description contient des informations de contact non autorisées.']]);
+        }
+
+        $utilisateurId = (int) $request->user()->getAuthIdentifier();
+
+        try {
+            $missionModel = $deposer->executer($mission, $utilisateurId, $donnees['description']);
+        } catch (ActeurMissionNonAutorise $erreur) {
+            return response()->json(['message' => $erreur->getMessage()], 403);
+        } catch (TransitionMissionInvalide $erreur) {
+            return response()->json(['message' => $erreur->getMessage()], 409);
+        }
+
+        $fichiers = [];
+        if (isset($donnees['fichiers'])) {
+            $derniereEtape = EtapeMission::where('mission_id', $missionModel->id_mission)
+                ->orderBy('date_creation', 'desc')
+                ->first();
+
+            foreach ($donnees['fichiers'] as $fichier) {
+                $metadata = $stocker->executer($fichier);
+
+                $fichierEnregistre = Fichier::create([
+                    'etape_id' => $derniereEtape->id_etape,
+                    'usage' => UsageFichier::Preuve,
+                    'type_mime' => $metadata['type_mime'],
+                    'taille' => $metadata['taille'],
+                    'empreinte' => $metadata['empreinte'],
+                    'nom_stockage' => $metadata['nom_stockage'],
+                    'depose_par' => $utilisateurId,
+                ]);
+
+                $fichiers[] = [
+                    'id_fichier' => $fichierEnregistre->id_fichier,
+                    'type_mime' => $fichierEnregistre->type_mime,
+                    'taille' => $fichierEnregistre->taille,
+                ];
+            }
+        }
+
+        return $this->missionResponse($missionModel->load('etapes'));
     }
 
     public function mettreEnRoute(Request $request, int $mission, MettreEnRouteMission $mettreEnRoute): JsonResponse
@@ -161,7 +214,7 @@ final class MissionController extends Controller
 
     private function missionResponse(Mission $mission): JsonResponse
     {
-        $mission->loadMissing('etapes');
+        $mission->loadMissing(['etapes.fichiers']);
 
         return response()->json([
             'data' => [
@@ -179,6 +232,11 @@ final class MissionController extends Controller
                     'statut' => $etape->statut->value,
                     'description' => $etape->description,
                     'date_creation' => $etape->date_creation->toIso8601String(),
+                    'fichiers' => $etape->fichiers->map(fn (Fichier $fichier): array => [
+                        'id_fichier' => $fichier->id_fichier,
+                        'type_mime' => $fichier->type_mime,
+                        'taille' => $fichier->taille,
+                    ])->all(),
                 ])->all(),
             ],
         ]);
