@@ -58,4 +58,38 @@ describe('Demandes', () => {
       expect(appel.mock.calls.some(([u]) => String(u).includes('type=COURSE'))).toBe(true)
     })
   })
+
+  it('charge la page suivante via « Charger plus »', async () => {
+    const page = (courant: number, total: number) => ({
+      data: [demande],
+      links: { first: null, last: null, prev: null, next: null },
+      meta: {
+        current_page: courant,
+        from: 1,
+        last_page: total,
+        per_page: 15,
+        to: 1,
+        total: 30,
+        path: '/api/v1/demandes',
+      },
+    })
+    const appel = vi.fn<typeof fetch>((url) => {
+      const u = String(url)
+      const corps = u.includes('page=2') ? page(2, 2) : page(1, 2)
+      return Promise.resolve(reponse(corps))
+    })
+    vi.stubGlobal('fetch', appel)
+    const user = userEvent.setup()
+    monter()
+
+    const bouton = await screen.findByRole('button', { name: 'Charger plus de missions' })
+    await user.click(bouton)
+
+    await vi.waitFor(() => {
+      expect(appel.mock.calls.some(([u]) => String(u).includes('page=2'))).toBe(true)
+    })
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Charger plus de missions' })).not.toBeInTheDocument()
+    })
+  })
 })

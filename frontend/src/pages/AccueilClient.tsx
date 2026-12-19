@@ -5,16 +5,10 @@ import EnTete from '../components/layout/EnTete'
 import Bandeau from '../components/ui/Bandeau'
 import Bouton from '../components/ui/Bouton'
 import BoutonLien from '../components/ui/BoutonLien'
-import { effacerJeton, lireJeton } from '../lib/session'
+import { effacerJeton, lireJeton, lireProfil } from '../lib/session'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { deconnexion, moi } from '../api/auth'
-
-const LIBELLES_ROLES: Record<string, string> = {
-  CLIENT: 'Client',
-  INTERVENANT: 'Intervenant',
-  RESPONSABLE: 'Responsable',
-  ADMIN: 'Administrateur',
-}
+import { deconnexion, moi, type Utilisateur } from '../api/auth'
+import { LIBELLES_ROLES } from '../lib/libelles'
 
 function StatutIntervenant({ statut }: { statut: string | null }) {
   if (statut === 'VALIDE') {
@@ -58,20 +52,27 @@ export default function AccueilClient() {
     return <Navigate to="/connexion" replace />
   }
 
-  const utilisateur = data?.data
+  const profilCache =
+    error instanceof ErreurApi && error.statut === 0 ? lireProfil<Utilisateur>() : null
+  const utilisateur = data?.data ?? profilCache ?? undefined
   const role = utilisateur?.role
 
   return (
-    <main className="mx-auto max-w-md pb-24">
+    <main className="mx-auto max-w-md pb-24 lg:max-w-3xl">
       <EnTete
         titre={utilisateur ? `Bonjour, ${utilisateur.pseudonyme}` : 'Bonjour'}
         sousTitre="Vos missions au pays"
       />
       <div className="flex flex-col gap-4 p-5">
         {isPending && <p className="text-gris-500">Chargement…</p>}
-        {error instanceof ErreurApi && (
+        {error instanceof ErreurApi && !utilisateur && (
           <Bandeau type="erreur" titre="Profil indisponible">
             {error.message}
+          </Bandeau>
+        )}
+        {profilCache && !data && (
+          <Bandeau type="hors-connexion" titre="Mode hors connexion">
+            Profil affiché depuis ce appareil. Certaines actions sont indisponibles.
           </Bandeau>
         )}
         {utilisateur && (
@@ -98,7 +99,7 @@ export default function AccueilClient() {
               </>
             )}
 
-            {(role === 'RESPONSABLE' || role === 'ADMIN') && (
+            {(role === 'RESPONSABLE' || role === 'ADMINISTRATEUR' || role === 'ADMIN') && (
               <Bandeau titre="Espace responsable">
                 Le back-office des validations et litiges arrive prochainement.
               </Bandeau>
@@ -106,6 +107,9 @@ export default function AccueilClient() {
           </>
         )}
 
+        <BoutonLien to="/app/profil" variante="secondaire">
+          Mon profil
+        </BoutonLien>
         <Bouton variante="fantome" chargement={sortie.isPending} onClick={() => sortie.mutate()}>
           Se déconnecter
         </Bouton>

@@ -108,7 +108,7 @@ export default function DemandeOffre() {
   const retour = (location.state as { retour?: string } | null)?.retour ?? `/app/demandes/${demandeId}`
 
   return (
-    <main className="mx-auto max-w-md pb-24">
+    <main className="mx-auto max-w-md pb-24 lg:max-w-3xl">
       <EnTete
         retour={{ vers: retour, texte: 'Mission' }}
         titre="Votre offre"

@@ -26,6 +26,13 @@ const STATUTS_DEMANDE: Record<string, { label: string; classe: string }> = {
   ANNULEE: { label: 'Annulée', classe: 'bg-erreur-fond text-erreur' },
 }
 
+const LIBELLES_DETAILS: Record<string, string> = {
+  precision: 'Précisions',
+  rendez_vous: 'Rendez-vous souhaité',
+  periode: 'Période de garde',
+  description_chantier: 'Description du chantier',
+}
+
 const STATUTS_OFFRE: Record<StatutOffre, { label: string; classe: string }> = {
   EN_ATTENTE: { label: 'En attente', classe: 'bg-alerte-fond text-alerte' },
   RETENUE: { label: 'Retenue', classe: 'bg-succes-fond text-succes' },
@@ -102,9 +109,9 @@ export default function DemandeDetail() {
 
   const demande = data?.data ?? cache.data
   const statutDemande = demande ? (STATUTS_DEMANDE[demande.statut] ?? STATUTS_DEMANDE.PUBLIEE) : null
-  const precision = demande?.details && typeof demande.details.precision === 'string'
-    ? demande.details.precision
-    : null
+  const detailsVisibles = demande?.details
+    ? Object.entries(demande.details).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== '')
+    : []
 
   const utilisateur = profil.data?.data
   const estIntervenant = utilisateur?.role === 'INTERVENANT'
@@ -113,7 +120,7 @@ export default function DemandeDetail() {
   const offreDeposee = (location.state as { offreDeposee?: boolean } | null)?.offreDeposee === true
 
   return (
-    <main className="mx-auto max-w-md pb-24">
+    <main className="mx-auto max-w-md pb-24 lg:max-w-3xl">
       <EnTete
         retour={{ vers: '/app/demandes', texte: 'Demandes' }}
         titre={demande?.titre ?? 'Demande'}
@@ -165,7 +172,9 @@ export default function DemandeDetail() {
                 {demande.adresse_precise && (
                   <Ligne label="Adresse précise" valeur={demande.adresse_precise} />
                 )}
-                {precision && <Ligne label="Précisions" valeur={precision} />}
+                {detailsVisibles.map(([cle, valeur]) => (
+                  <Ligne key={cle} label={LIBELLES_DETAILS[cle] ?? cle} valeur={valeur} />
+                ))}
               </dl>
             </section>
 

@@ -10,6 +10,7 @@ import Demandes from '../pages/Demandes'
 import DemandeNouvelle from '../pages/DemandeNouvelle'
 import DemandeDetail from '../pages/DemandeDetail'
 import DemandeOffre from '../pages/DemandeOffre'
+import Profil from '../pages/Profil'
 
 export const routes: RouteObject[] = [
   { path: '/', element: <Bienvenue /> },
@@ -21,5 +22,6 @@ export const routes: RouteObject[] = [
   { path: '/app/demandes/nouvelle', element: <RequireAuth><DemandeNouvelle /></RequireAuth> },
   { path: '/app/demandes/:id', element: <RequireAuth><DemandeDetail /></RequireAuth> },
   { path: '/app/demandes/:id/offre', element: <RequireAuth><DemandeOffre /></RequireAuth> },
+  { path: '/app/profil', element: <RequireAuth><Profil /></RequireAuth> },
   ...(import.meta.env.DEV ? [{ path: '/composants', element: <Composants /> }] : []),
 ]

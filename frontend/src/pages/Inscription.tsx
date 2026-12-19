@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { inscription, type CorpsInscription, type RoleInscription, type TypeIntervenant } from '../api/inscription'
 import { ErreurApi, messageChamp } from '../api/client'
 import EnTete from '../components/layout/EnTete'
+import AuthLayout from '../components/layout/AuthLayout'
 import Bandeau from '../components/ui/Bandeau'
 import Bouton from '../components/ui/Bouton'
 import BoutonLien from '../components/ui/BoutonLien'
@@ -151,26 +152,36 @@ export default function Inscription() {
 
   if (inscrit) {
     return (
-      <main className="mx-auto max-w-md pb-10">
-        <EnTete titre="Compte créé" sousTitre="Votre compte est enregistré." />
-        <div className="flex flex-col gap-4 p-5">
-          <Bandeau type="succes" titre="Inscription réussie">
-            Connectez-vous avec votre adresse e-mail et votre mot de passe pour recevoir votre code de
-            vérification.
-          </Bandeau>
-          <BoutonLien to="/connexion">Se connecter</BoutonLien>
+      <AuthLayout titre="Compte créé" sousTitre="Votre compte est enregistré.">
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:justify-center lg:py-10">
+          <div className="lg:hidden">
+            <EnTete titre="Compte créé" sousTitre="Votre compte est enregistré." />
+          </div>
+          <div className="flex flex-col gap-4 p-5">
+            <Bandeau type="succes" titre="Inscription réussie">
+              Connectez-vous avec votre adresse e-mail et votre mot de passe pour recevoir votre code
+              de vérification.
+            </Bandeau>
+            <BoutonLien to="/connexion">Se connecter</BoutonLien>
+          </div>
         </div>
-      </main>
+      </AuthLayout>
     )
   }
 
   return (
-    <main className="mx-auto max-w-md pb-10">
-      <EnTete
-        retour={{ vers: '/connexion', texte: 'Connexion' }}
-        titre="Créer un compte"
-        sousTitre="Rejoignez Relais Diaspora en quelques minutes."
-      />
+    <AuthLayout
+      titre="Créer un compte"
+      sousTitre="Rejoignez Relais Diaspora en quelques minutes."
+    >
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:justify-center lg:py-10">
+        <div className="lg:hidden">
+          <EnTete
+            retour={{ vers: '/connexion', texte: 'Connexion' }}
+            titre="Créer un compte"
+            sousTitre="Rejoignez Relais Diaspora en quelques minutes."
+          />
+        </div>
       <form onSubmit={envoyer} noValidate className="flex flex-col gap-5 p-5">
         <Selecteur legend="Je suis" options={ROLES} valeur={role} onChoisir={setRole} />
         {role === 'INTERVENANT' && (
@@ -273,7 +284,8 @@ export default function Inscription() {
           </Link>
         </p>
       </form>
-    </main>
+      </div>
+    </AuthLayout>
   )
 }
 
