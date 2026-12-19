@@ -79,7 +79,7 @@ export default function Demandes() {
   const liste = horsLigne ? cache.data?.data : enLigne
 
   return (
-    <main className="mx-auto max-w-md pb-24">
+    <main className="mx-auto max-w-md pb-24 lg:max-w-3xl">
       <EnTete
         retour={{ vers: '/app', texte: 'Accueil' }}
         titre="Demandes"
@@ -126,7 +126,7 @@ export default function Demandes() {
           </Bandeau>
         )}
 
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-3 lg:grid-cols-2">
           {liste?.map((d) => {
             const statut = STATUTS[d.statut] ?? STATUTS.PUBLIEE
             return (

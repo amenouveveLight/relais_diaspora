@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { verifierOtp } from '../api/auth'
 import { ErreurApi } from '../api/client'
 import EnTete from '../components/layout/EnTete'
+import AuthLayout from '../components/layout/AuthLayout'
 import Bandeau from '../components/ui/Bandeau'
 import Bouton from '../components/ui/Bouton'
 import ChampCode from '../components/ui/ChampCode'
@@ -55,12 +56,15 @@ export default function Otp() {
   }
 
   return (
-    <main className="mx-auto max-w-md pb-10">
-      <EnTete
-        retour={{ vers: '/connexion', texte: 'Retour' }}
-        titre="Code reçu"
-        sousTitre="Saisissez le code à 6 chiffres."
-      />
+    <AuthLayout titre="Code reçu" sousTitre="Saisissez le code à 6 chiffres.">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:justify-center lg:py-10">
+        <div className="lg:hidden">
+          <EnTete
+            retour={{ vers: '/connexion', texte: 'Retour' }}
+            titre="Code reçu"
+            sousTitre="Saisissez le code à 6 chiffres."
+          />
+        </div>
       <form onSubmit={soumettre} noValidate className="flex flex-col gap-4 p-5">
         <ChampCode
           valeur={code}
@@ -86,6 +90,7 @@ export default function Otp() {
           Dans cette démonstration, aucun SMS réel n’est envoyé.
         </Bandeau>
       </form>
-    </main>
+      </div>
+    </AuthLayout>
   )
 }

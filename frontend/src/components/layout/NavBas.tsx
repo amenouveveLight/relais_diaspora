@@ -48,7 +48,7 @@ export default function NavBas() {
           Hors connexion — les données affichées peuvent être obsolètes.
         </p>
       )}
-      <ul className="mx-auto flex max-w-md">
+      <ul className="mx-auto flex max-w-md lg:max-w-3xl">
         {items.map((item) => (
           <li key={item.to} className="flex-1">
             <Link

@@ -48,7 +48,7 @@ export default function Profil() {
   const utilisateur = data?.data ?? profilCache ?? undefined
 
   return (
-    <main className="mx-auto max-w-md pb-24">
+    <main className="mx-auto max-w-md pb-24 lg:max-w-3xl">
       <EnTete
         retour={{ vers: '/app', texte: 'Accueil' }}
         titre="Mon profil"

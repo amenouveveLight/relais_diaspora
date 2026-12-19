@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { connexion } from '../api/auth'
 import EnTete from '../components/layout/EnTete'
+import AuthLayout from '../components/layout/AuthLayout'
 import Bandeau from '../components/ui/Bandeau'
 import Bouton from '../components/ui/Bouton'
 import Champ from '../components/ui/Champ'
@@ -53,12 +54,15 @@ export default function Connexion() {
   }
 
   return (
-    <main className="mx-auto max-w-md pb-10">
-      <EnTete
-        logo={<Logo taille={36} />}
-        titre="Bon retour"
-        sousTitre="Connectez-vous pour suivre vos demandes."
-      />
+    <AuthLayout titre="Bon retour" sousTitre="Connectez-vous pour suivre vos demandes.">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:justify-center lg:py-10">
+        <div className="lg:hidden">
+          <EnTete
+            logo={<Logo taille={36} />}
+            titre="Bon retour"
+            sousTitre="Connectez-vous pour suivre vos demandes."
+          />
+        </div>
       <form onSubmit={envoyer} noValidate className="flex flex-col gap-4 p-5">
         <Champ
           label="Adresse e-mail"
@@ -98,6 +102,7 @@ export default function Connexion() {
           </Link>
         </p>
       </form>
-    </main>
+      </div>
+    </AuthLayout>
   )
 }
