@@ -62,7 +62,7 @@ export default function Profil() {
           </Bandeau>
         )}
         {profilCache && !data && (
-          <Bandeau type="hors-connexion" titre="Mode hors connexion">
+          <Bandeau type="hors-connexion" titre="Hors connexion">
             Profil affiché depuis ce appareil.
           </Bandeau>
         )}

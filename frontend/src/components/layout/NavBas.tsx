@@ -29,7 +29,7 @@ export default function NavBas() {
     { to: '/app', label: 'Accueil', actif: pathname === '/app' },
     {
       to: '/app/demandes',
-      label: 'Demandes',
+      label: 'Missions',
       actif: pathname.startsWith('/app/demandes') && !pathname.endsWith('/nouvelle') && !pathname.endsWith('/offre'),
     },
     ...(estClient

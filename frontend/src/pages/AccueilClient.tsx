@@ -71,7 +71,7 @@ export default function AccueilClient() {
           </Bandeau>
         )}
         {profilCache && !data && (
-          <Bandeau type="hors-connexion" titre="Mode hors connexion">
+          <Bandeau type="hors-connexion" titre="Hors connexion">
             Profil affiché depuis ce appareil. Certaines actions sont indisponibles.
           </Bandeau>
         )}
@@ -83,9 +83,9 @@ export default function AccueilClient() {
 
             {role === 'CLIENT' && (
               <>
-                <BoutonLien to="/app/demandes/nouvelle">Publier une demande</BoutonLien>
+                <BoutonLien to="/app/demandes/nouvelle">+ Nouvelle demande</BoutonLien>
                 <BoutonLien to="/app/demandes" variante="secondaire">
-                  Voir les demandes
+                  Voir les missions
                 </BoutonLien>
               </>
             )}
