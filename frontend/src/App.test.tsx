@@ -24,21 +24,23 @@ describe('routes', () => {
 
   it("affiche l'écran de connexion", () => {
     afficher('/connexion')
-    expect(screen.getByRole('heading', { name: /bon retour/i })).toBeInTheDocument()
+    // Un h1 mobile (EnTete) et un h1 desktop (AuthLayout) coexistent dans le DOM ;
+    // seul l'un est visible selon la taille d'écran.
+    expect(screen.getAllByRole('heading', { name: /bon retour/i }).length).toBeGreaterThan(0)
   })
 
   it("affiche l'écran d'inscription", () => {
     afficher('/inscription')
-    expect(screen.getByRole('heading', { name: /créer un compte/i })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { name: /créer un compte/i }).length).toBeGreaterThan(0)
   })
 
   it("renvoie vers la connexion quand on ouvre l'écran du code sans e-mail", () => {
   afficher('/otp')
-  expect(screen.getByRole('heading', { name: /bon retour/i })).toBeInTheDocument()
+  expect(screen.getAllByRole('heading', { name: /bon retour/i }).length).toBeGreaterThan(0)
 })
 
 it("affiche l'écran du code quand l'e-mail est connu", () => {
   afficher({ pathname: '/otp', state: { email: 'ama@exemple.com' } })
-  expect(screen.getByRole('heading', { name: /code reçu/i })).toBeInTheDocument()
+  expect(screen.getAllByRole('heading', { name: /code reçu/i }).length).toBeGreaterThan(0)
 })
 })

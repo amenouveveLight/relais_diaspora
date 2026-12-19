@@ -16,19 +16,19 @@ const TYPES: Array<{ valeur: TypeDemande | ''; label: string }> = [
   { valeur: '', label: 'Toutes' },
   { valeur: 'COURSE', label: 'Courses' },
   { valeur: 'SERVICE', label: 'Services' },
-  { valeur: 'MAISON', label: 'Maisons vides' },
-  { valeur: 'CONSTRUCTION', label: 'Chantiers' },
+  { valeur: 'MAISON', label: 'Maisons' },
+  { valeur: 'CONSTRUCTION', label: 'Chantier' },
 ]
 
 const LIBELLES_TYPES: Record<TypeDemande, string> = {
   COURSE: 'Course',
   SERVICE: 'Service',
-  MAISON: 'Maison vide',
-  CONSTRUCTION: 'Chantier',
+  MAISON: 'Maison',
+  CONSTRUCTION: 'Construction',
 }
 
 const STATUTS: Record<string, { label: string; classe: string }> = {
-  PUBLIEE: { label: 'Publiée', classe: 'bg-relais-fond text-relais-nuit' },
+  PUBLIEE: { label: 'Ouverte', classe: 'bg-relais-fond text-relais-nuit' },
   ATTRIBUEE: { label: 'Attribuée', classe: 'bg-succes-fond text-succes' },
   ANNULEE: { label: 'Annulée', classe: 'bg-erreur-fond text-erreur' },
 }
@@ -106,8 +106,8 @@ export default function Demandes() {
 
         {isPending && <p className="text-gris-500">Chargement…</p>}
         {horsLigne && (
-          <Bandeau type="hors-connexion" titre="Mode hors connexion">
-            Le serveur est injoignable. Voici les missions enregistrées sur cet appareil.
+          <Bandeau type="hors-connexion" titre="Hors connexion">
+            Vos missions restent consultables. Voici celles enregistrées sur cet appareil.
           </Bandeau>
         )}
         {error instanceof ErreurApi && !horsLigne && (
@@ -121,8 +121,8 @@ export default function Demandes() {
           </Bandeau>
         )}
         {!horsLigne && !isPending && !error && enLigne.length === 0 && (
-          <Bandeau titre="Aucune demande">
-            Aucune mission ne correspond à ce filtre pour le moment.
+          <Bandeau titre="Aucune demande pour l’instant">
+            Publiez votre première demande en moins de 3 minutes.
           </Bandeau>
         )}
 
@@ -144,9 +144,21 @@ export default function Demandes() {
                   <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-relais">
                     {LIBELLES_TYPES[d.type]}
                   </p>
-                  <p className="mt-1 text-sm text-gris-500">
+                  {(() => {
+                    const montant = d.budget_max
+                      ? `${d.budget_max.toLocaleString('fr-FR')} FCFA max`
+                      : d.type === 'CONSTRUCTION'
+                        ? 'Devis requis'
+                        : null
+                    return montant ? (
+                      <p className="mt-1 text-sm font-semibold text-encre">{montant}</p>
+                    ) : null
+                  })()}
+                  <p className="mt-0.5 text-xs text-gris-500">
                     {d.lieu}
-                    {d.budget_max ? ` · ${d.budget_max.toLocaleString('fr-FR')} FCFA` : ''}
+                    {d.delai_souhaite
+                      ? ` · pour le ${new Date(`${d.delai_souhaite}T00:00:00`).toLocaleDateString('fr-FR')}`
+                      : ''}
                   </p>
                 </Link>
               </li>

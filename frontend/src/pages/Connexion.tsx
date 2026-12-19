@@ -21,7 +21,8 @@ export default function Connexion() {
 
   const mutation = useMutation({
     mutationFn: connexion,
-    onSuccess: () => navigate('/otp', { state: { email: email.trim() } }),
+    onSuccess: () =>
+      navigate('/otp', { state: { email: email.trim(), motDePasse } }),
     onError: (e) => {
       if (e instanceof ErreurApi && e.statut === 422) {
        setErreurs({

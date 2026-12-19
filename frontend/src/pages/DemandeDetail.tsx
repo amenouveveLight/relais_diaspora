@@ -16,12 +16,12 @@ import { cn } from '../lib/cn'
 const LIBELLES_TYPES: Record<TypeDemande, string> = {
   COURSE: 'Course',
   SERVICE: 'Service',
-  MAISON: 'Maison vide',
-  CONSTRUCTION: 'Chantier',
+  MAISON: 'Maison',
+  CONSTRUCTION: 'Construction',
 }
 
 const STATUTS_DEMANDE: Record<string, { label: string; classe: string }> = {
-  PUBLIEE: { label: 'Publiée', classe: 'bg-relais-fond text-relais-nuit' },
+  PUBLIEE: { label: 'Ouverte', classe: 'bg-relais-fond text-relais-nuit' },
   ATTRIBUEE: { label: 'Attribuée', classe: 'bg-succes-fond text-succes' },
   ANNULEE: { label: 'Annulée', classe: 'bg-erreur-fond text-erreur' },
 }
@@ -129,7 +129,7 @@ export default function DemandeDetail() {
       <div className="flex flex-col gap-4 p-5">
         {isPending && <p className="text-gris-500">Chargement…</p>}
         {horsLigne && (
-          <Bandeau type="hors-connexion" titre="Mode hors connexion">
+          <Bandeau type="hors-connexion" titre="Hors connexion">
             {demande
               ? 'Mission enregistrée sur cet appareil. Les offres et actions sont indisponibles hors connexion.'
               : 'Le serveur est injoignable et cette mission n’est pas enregistrée sur cet appareil.'}

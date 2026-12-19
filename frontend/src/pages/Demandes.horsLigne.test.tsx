@@ -71,7 +71,7 @@ describe('Demandes hors connexion', () => {
     )
     monter()
 
-    expect(await screen.findByText('Mode hors connexion')).toBeInTheDocument()
+    expect(await screen.findByText('Hors connexion')).toBeInTheDocument()
     expect(await screen.findByText('Courses de la semaine')).toBeInTheDocument()
   })
 
