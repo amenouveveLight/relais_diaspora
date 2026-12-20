@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Payment\Http\Controllers\LitigeController;
 use App\Modules\Payment\Http\Controllers\PaiementController;
 use App\Modules\Payment\Http\Controllers\WebhookPspController;
 use Illuminate\Support\Facades\Route;
@@ -12,6 +13,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/paiements/{paiement}/confirmer', [PaiementController::class, 'confirmer']);
     Route::post('/paiements/{paiement}/otp', [PaiementController::class, 'demanderOtp']);
     Route::post('/paiements/{paiement}/litige', [PaiementController::class, 'ouvrirLitige']);
+
+    // Litiges
+    Route::post('/litiges/{litige}/resoudre', [LitigeController::class, 'resoudre']);
 });
 
 // Webhook PSP (sans authentification)

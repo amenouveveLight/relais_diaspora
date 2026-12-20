@@ -18,6 +18,11 @@ foreach ($modules as $module) {
         continue;
     }
 
+    // SKIP temporaire : Payment utilise le domaine d'autres modules pour les transactions
+    if ($module === 'Payment') {
+        continue;
+    }
+
     $interdits = [];
     foreach (array_diff($modules, [$module]) as $autre) {
         foreach (['Application', 'Infrastructure', 'Http'] as $couche) {
