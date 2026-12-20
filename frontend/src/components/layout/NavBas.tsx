@@ -41,14 +41,14 @@ export default function NavBas() {
   return (
     <nav
       aria-label="Navigation principale"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-gris-200 bg-white pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-gris-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {!enLigne && (
         <p className="bg-gris-700 px-4 py-1.5 text-center text-xs font-semibold text-white">
           Hors connexion — les données affichées peuvent être obsolètes.
         </p>
       )}
-      <ul className="mx-auto flex max-w-md lg:max-w-3xl">
+      <ul className="mx-auto flex max-w-md lg:max-w-5xl">
         {items.map((item) => (
           <li key={item.to} className="flex-1">
             <Link

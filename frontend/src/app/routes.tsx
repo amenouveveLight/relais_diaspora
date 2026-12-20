@@ -6,7 +6,8 @@ import Inscription from '../pages/Inscription'
 import Otp from '../pages/Otp'
 import Composants from '../pages/Composants'
 import RequireAuth from './RequireAuth'
-import { ExigeDesktop, ExigeMobile } from '../components/GardeAppareil'
+import AppLayout from './AppLayout'
+import { ExigeDesktop } from '../components/GardeAppareil'
 import AccueilClient from '../pages/AccueilClient'
 import Demandes from '../pages/Demandes'
 import DemandeNouvelle from '../pages/DemandeNouvelle'
@@ -16,9 +17,9 @@ import Profil from '../pages/Profil'
 import AdminTableauBord from '../pages/AdminTableauBord'
 import AdminComptes from '../pages/AdminComptes'
 
-const mobile = (element: ReactNode) => (
+const app = (element: ReactNode) => (
   <RequireAuth>
-    <ExigeMobile>{element}</ExigeMobile>
+    <AppLayout>{element}</AppLayout>
   </RequireAuth>
 )
 
@@ -27,12 +28,12 @@ export const routes: RouteObject[] = [
   { path: '/connexion', element: <Connexion /> },
   { path: '/inscription', element: <Inscription /> },
   { path: '/otp', element: <Otp /> },
-  { path: '/app', element: mobile(<AccueilClient />) },
-  { path: '/app/demandes', element: mobile(<Demandes />) },
-  { path: '/app/demandes/nouvelle', element: mobile(<DemandeNouvelle />) },
-  { path: '/app/demandes/:id', element: mobile(<DemandeDetail />) },
-  { path: '/app/demandes/:id/offre', element: mobile(<DemandeOffre />) },
-  { path: '/app/profil', element: mobile(<Profil />) },
+  { path: '/app', element: app(<AccueilClient />) },
+  { path: '/app/demandes', element: app(<Demandes />) },
+  { path: '/app/demandes/nouvelle', element: app(<DemandeNouvelle />) },
+  { path: '/app/demandes/:id', element: app(<DemandeDetail />) },
+  { path: '/app/demandes/:id/offre', element: app(<DemandeOffre />) },
+  { path: '/app/profil', element: app(<Profil />) },
   {
     path: '/admin',
     element: (

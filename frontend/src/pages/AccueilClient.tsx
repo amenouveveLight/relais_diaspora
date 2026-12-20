@@ -58,7 +58,7 @@ export default function AccueilClient() {
   const role = utilisateur?.role
 
   return (
-    <main className="mx-auto max-w-md pb-24 lg:max-w-3xl">
+    <main className="mx-auto max-w-md pb-24 lg:max-w-5xl">
       <EnTete
         titre={utilisateur ? `Bonjour, ${utilisateur.pseudonyme}` : 'Bonjour'}
         sousTitre="Vos missions au pays"
