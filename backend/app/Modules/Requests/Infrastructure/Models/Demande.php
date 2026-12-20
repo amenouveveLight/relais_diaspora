@@ -4,6 +4,7 @@ namespace App\Modules\Requests\Infrastructure\Models;
 
 use App\Modules\Requests\Domain\StatutDemande;
 use App\Modules\Requests\Domain\TypeDemande;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -25,6 +26,8 @@ use Illuminate\Support\Carbon;
  */
 class Demande extends Model
 {
+    use HasFactory;
+
     public const CREATED_AT = 'date_creation';
 
     public const UPDATED_AT = null;
@@ -64,5 +67,10 @@ class Demande extends Model
     public function mission(): HasOne
     {
         return $this->hasOne(Mission::class, 'demande_id', 'id_demande');
+    }
+
+    protected static function newFactory(): \Database\Factories\DemandeFactory
+    {
+        return \Database\Factories\DemandeFactory::new();
     }
 }

@@ -4,6 +4,7 @@ namespace App\Modules\Requests\Infrastructure\Models;
 
 use App\Modules\Requests\Domain\StatutMission;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,6 +29,8 @@ use Illuminate\Support\Carbon;
  */
 class Mission extends Model
 {
+    use HasFactory;
+
     public const CREATED_AT = 'date_creation';
 
     public const UPDATED_AT = null;
@@ -79,5 +82,10 @@ class Mission extends Model
     public function etapes(): HasMany
     {
         return $this->hasMany(EtapeMission::class, 'mission_id', 'id_mission');
+    }
+
+    protected static function newFactory(): \Database\Factories\MissionFactory
+    {
+        return \Database\Factories\MissionFactory::new();
     }
 }

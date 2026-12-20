@@ -3,6 +3,7 @@
 namespace App\Modules\Requests\Infrastructure\Models;
 
 use App\Modules\Requests\Domain\StatutOffre;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
@@ -19,6 +20,8 @@ use Illuminate\Support\Carbon;
  */
 class Offre extends Model
 {
+    use HasFactory;
+
     public const CREATED_AT = 'date_creation';
 
     public const UPDATED_AT = null;
@@ -44,5 +47,10 @@ class Offre extends Model
     public function mission(): HasOne
     {
         return $this->hasOne(Mission::class, 'offre_id', 'id_offre');
+    }
+
+    protected static function newFactory(): \Database\Factories\OffreFactory
+    {
+        return \Database\Factories\OffreFactory::new();
     }
 }
