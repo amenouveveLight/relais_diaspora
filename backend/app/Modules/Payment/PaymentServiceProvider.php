@@ -1,9 +1,5 @@
 <?php
 
-<?php
-
-<?php
-
 namespace App\Modules\Payment;
 
 use App\Modules\Payment\Application\Ports\PspClient;
