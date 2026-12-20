@@ -1,11 +1,20 @@
 <?php
 
+use App\Modules\Identity\Domain\CodeOtpInvalide;
+use App\Modules\Identity\Domain\PlafondTentativesAtteint;
 use App\Modules\identity\Http\Middleware\ExigerRole;
+use App\Modules\Payment\Domain\TransitionPaiementInterdite;
+use App\Modules\Requests\Domain\ActeurMissionNonAutorise;
+use App\Modules\Requests\Domain\CodeRemiseInvalide;
+use App\Modules\Requests\Domain\TransitionMissionInvalide;
 use App\Modules\Shared\Http\Middleware\ForcerReponseJson;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -27,4 +36,56 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Transition invalide (mission ou paiement) → 409
+        $exceptions->render(function (TransitionMissionInvalide|TransitionPaiementInterdite $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['error' => $e->getMessage()], 409);
+            }
+        });
+
+        // Code invalide ou expiré → 422
+        $exceptions->render(function (CodeOtpInvalide|CodeRemiseInvalide $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['error' => $e->getMessage()], 422);
+            }
+        });
+
+        // Plafond de tentatives → 429
+        $exceptions->render(function (PlafondTentativesAtteint $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['error' => $e->getMessage()], 429);
+            }
+        });
+
+        // Ressource d'un autre / non trouvée → 404
+        $exceptions->render(function (ActeurMissionNonAutorise|ModelNotFoundException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['error' => 'Ressource non trouvée'], 404);
+            }
+        });
+
+        // ValidationException → 422 (déjà géré par Laravel, mais on s'assure du format)
+        $exceptions->render(function (ValidationException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'error' => 'Erreur de validation',
+                    'errors' => $e->errors(),
+                ], 422);
+            }
+        });
+
+        // Toute autre exception → 500 générique sans message interne
+        $exceptions->render(function (Throwable $e, Request $request) {
+            if ($request->is('api/*')) {
+                Log::error('Exception non gérée', [
+                    'message' => $e->getMessage(),
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine(),
+                    'trace' => $e->getTraceAsString(),
+                ]);
+
+                return response()->json(['error' => 'Erreur serveur'], 500);
+            }
+        });
     })->create();
