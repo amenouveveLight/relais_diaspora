@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { connexion, verifierOtp } from '../api/auth'
+import { connexion, moi, verifierOtp } from '../api/auth'
 import { ErreurApi } from '../api/client'
 import EnTete from '../components/layout/EnTete'
 import AuthLayout from '../components/layout/AuthLayout'
@@ -9,6 +9,7 @@ import Bandeau from '../components/ui/Bandeau'
 import Bouton from '../components/ui/Bouton'
 import ChampCode from '../components/ui/ChampCode'
 import { ecrireJeton } from '../lib/session'
+import { useEstDesktop } from '../lib/useMediaQuery'
 
 const ATTENTE_RENVOI = 45
 
@@ -17,6 +18,7 @@ export default function Otp() {
   const navigate = useNavigate()
   const email: string | undefined = state?.email
   const motDePasse: string | undefined = state?.motDePasse
+  const desktop = useEstDesktop()
   const [code, setCode] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
   const [attente, setAttente] = useState(ATTENTE_RENVOI)
@@ -37,8 +39,18 @@ export default function Otp() {
 
   const mutation = useMutation({
     mutationFn: verifierOtp,
-    onSuccess: ({ token }) => {
+    onSuccess: async ({ token }) => {
       ecrireJeton(token)
+      const rolesAdmin = ['RESPONSABLE', 'ADMINISTRATEUR', 'ADMIN']
+      try {
+        const reponse = await moi(token)
+        if (desktop && rolesAdmin.includes(reponse.data.role)) {
+          navigate('/admin', { replace: true })
+          return
+        }
+      } catch {
+        // profil indisponible : on retombe sur l’accueil
+      }
       navigate('/app', { replace: true })
     },
     onError: (e) => {

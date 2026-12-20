@@ -19,3 +19,17 @@ export function deciderValidationIntervenant(
     jeton,
   })
 }
+
+// Contrat supposé en attendant la route backend de liste :
+// GET /admin/intervenants?statut=EN_ATTENTE -> { data: CompteAValider[] }
+export type CompteAValider = {
+  id_profil: number
+  pseudonyme: string
+  type_intervenant: string | null
+  piece?: string | null
+  created_at?: string | null
+}
+
+export function listerComptesAValider(jeton: string) {
+  return requete<{ data: CompteAValider[] }>('/admin/intervenants?statut=EN_ATTENTE', { jeton })
+}
