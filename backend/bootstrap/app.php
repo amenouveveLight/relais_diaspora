@@ -4,6 +4,7 @@ use App\Modules\Identity\Domain\CodeOtpInvalide;
 use App\Modules\Identity\Domain\PlafondTentativesAtteint;
 use App\Modules\identity\Http\Middleware\ExigerRole;
 use App\Modules\Payment\Domain\TransitionPaiementInterdite;
+use App\Modules\Payment\Domain\UtilisateurNonAutoriseException;
 use App\Modules\Requests\Domain\ActeurMissionNonAutorise;
 use App\Modules\Requests\Domain\CodeRemiseInvalide;
 use App\Modules\Requests\Domain\TransitionMissionInvalide;
@@ -59,7 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         // Ressource d'un autre / non trouvée → 404
-        $exceptions->render(function (ActeurMissionNonAutorise|ModelNotFoundException $e, Request $request) {
+        $exceptions->render(function (ActeurMissionNonAutorise|ModelNotFoundException|UtilisateurNonAutoriseException $e, Request $request) {
             if ($request->is('api/*')) {
                 return response()->json(['error' => 'Ressource non trouvée'], 404);
             }

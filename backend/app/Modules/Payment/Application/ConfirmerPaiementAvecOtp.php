@@ -5,9 +5,9 @@ namespace App\Modules\Payment\Application;
 use App\Modules\Identity\Application\VerifierOtp;
 use App\Modules\Identity\Domain\FinaliteOtp;
 use App\Modules\Identity\Domain\Role;
+use App\Modules\Payment\Domain\UtilisateurNonAutoriseException;
 use App\Modules\Payment\Infrastructure\Models\Paiement;
 use App\Modules\Requests\Infrastructure\Models\Mission;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 final class ConfirmerPaiementAvecOtp
 {
@@ -17,7 +17,7 @@ final class ConfirmerPaiementAvecOtp
     ) {}
 
     /**
-     * @throws ModelNotFoundException
+     * @throws UtilisateurNonAutoriseException
      * @throws \RuntimeException
      */
     public function executer(int $paiementId, string $code, int $utilisateurId): Paiement
@@ -32,7 +32,7 @@ final class ConfirmerPaiementAvecOtp
         } elseif ((int) $mission->intervenant_id === $utilisateurId) {
             $role = Role::Intervenant->value;
         } else {
-            throw new ModelNotFoundException('L\'utilisateur n\'est ni le client ni l\'intervenant de cette mission.');
+            throw new UtilisateurNonAutoriseException('L\'utilisateur n\'est ni le client ni l\'intervenant de cette mission.');
         }
 
         // Vérifier l'OTP
