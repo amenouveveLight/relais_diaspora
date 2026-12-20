@@ -32,6 +32,13 @@ function verifier(Utilisateur $utilisateur, string $code): TestResponse
     ]);
 }
 
+function verifierSansEmail(Utilisateur $utilisateur, string $code): TestResponse
+{
+    return test()->postJson(URL_VERIFIER_OTP, [
+        'code' => $code,
+    ]);
+}
+
 it('refuse un code faux avec un message générique', function () {
     $utilisateur = Utilisateur::factory()->create();
 

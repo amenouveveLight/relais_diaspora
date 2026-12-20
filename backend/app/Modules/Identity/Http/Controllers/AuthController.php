@@ -45,10 +45,17 @@ class AuthController extends Controller
 
     public function verifierOtp(VerifierOtpRequest $request, VerifierOtp $verifierOtp): JsonResponse
     {
-        $token = $verifierOtp->executer(
-            $request->validated('email'),
-            $request->validated('code')
-        );
+        $email = $request->validated('email');
+        $code = $request->validated('code');
+
+        // Trouver l'utilisateur par email pour obtenir son ID
+        $utilisateur = Utilisateur::where('email', $email)->firstOrFail();
+
+        // Vérifier l'OTP avec l'ID utilisateur et la finalité CONNEXION
+        $verifierOtp->executer($utilisateur->id_utilisateur, $code, 'CONNEXION');
+
+        // Générer le token
+        $token = $utilisateur->createToken('web')->plainTextToken;
 
         return response()->json(['token' => $token]);
     }

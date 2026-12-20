@@ -13,24 +13,28 @@ use Illuminate\Validation\ValidationException;
 
 final class VerifierOtp
 {
-    public function executer(string $email, string $code): string
+    public function executer(int $utilisateurId, string $code, string $finalite): void
     {
-        $utilisateur = DB::transaction(function () use ($email, $code): ?Utilisateur {
-            $utilisateur = Utilisateur::where('email', $email)->first();
+        DB::transaction(function () use ($utilisateurId, $code, $finalite): void {
+            $utilisateur = Utilisateur::whereKey($utilisateurId)->first();
 
             if ($utilisateur === null || $utilisateur->statut !== StatutUtilisateur::Actif) {
-                return null;
+                throw ValidationException::withMessages([
+                    'code' => ['Le code est invalide ou a expiré.'],
+                ]);
             }
 
             $otp = $utilisateur->codesOtp()
-                ->where('finalite', 'CONNEXION')
+                ->where('finalite', $finalite)
                 ->whereNull('utilise_le')
                 ->latest('id_otp')
                 ->lockForUpdate()
                 ->first();
 
             if (! $otp) {
-                return null;
+                throw ValidationException::withMessages([
+                    'code' => ['Le code est invalide ou a expiré.'],
+                ]);
             }
 
             $etat = RegleOtp::etat(
@@ -41,31 +45,24 @@ final class VerifierOtp
             );
 
             if ($etat !== EtatOtp::Valide) {
-                return null;
+                throw ValidationException::withMessages([
+                    'code' => ['Le code est invalide ou a expiré.'],
+                ]);
             }
 
             if (! Hash::check($code, $otp->code_hash)) {
                 $otp->increment('tentatives');
 
-                return null;
+                throw ValidationException::withMessages([
+                    'code' => ['Le code est invalide ou a expiré.'],
+                ]);
             }
 
-            // Réussite : on consomme ce code et tous les autres codes de connexion ouverts.
+            // Réussite : on consomme ce code et tous les autres codes de cette finalité ouverts.
             $utilisateur->codesOtp()
-                ->where('finalite', 'CONNEXION')
+                ->where('finalite', $finalite)
                 ->whereNull('utilise_le')
                 ->update(['utilise_le' => now()]);
-
-            return $utilisateur;
-
         });
-
-        if ($utilisateur === null) {
-            throw ValidationException::withMessages([
-                'code' => ['Le code est invalide ou a expiré.'],
-            ]);
-        }
-
-        return $utilisateur->createToken('web')->plainTextToken;
     }
 }
