@@ -15,7 +15,7 @@ afterEach(function () {
     DB::table('transitions_demandes_offres')->truncate();
 });
 
-function creerDemande(array $surcharge = []): int
+function creerDemandePourAnnulerPourAnnuler(array $surcharge = []): int
 {
     return DB::table('demandes')->insertGetId(array_merge([
         'demandeur_id' => Utilisateur::factory()->role(Role::Client)->create()->id_utilisateur,
@@ -27,7 +27,7 @@ function creerDemande(array $surcharge = []): int
     ], $surcharge), 'id_demande');
 }
 
-function creerOffre(int $demandeId, int $intervenantId, string $statut = 'EN_ATTENTE'): int
+function creerOffrePourAnnuler(int $demandeId, int $intervenantId, string $statut = 'EN_ATTENTE'): int
 {
     return DB::table('offres')->insertGetId([
         'demande_id' => $demandeId,
@@ -42,7 +42,7 @@ function creerOffre(int $demandeId, int $intervenantId, string $statut = 'EN_ATT
 it('permet au client d\'annuler sa demande PUBLIEE', function () {
     $client = Utilisateur::factory()->role(Role::Client)->create();
     Sanctum::actingAs($client);
-    $demandeId = creerDemande(['demandeur_id' => $client->id_utilisateur]);
+    $demandeId = creerDemandePourAnnuler(['demandeur_id' => $client->id_utilisateur]);
 
     // Vérifier le statut avant l'appel
     $demandeAvant = DB::table('demandes')->where('id_demande', $demandeId)->first();
@@ -84,7 +84,7 @@ it('permet au client d\'annuler sa demande ATTRIBUEE', function () {
         'valide_le' => now(),
     ]);
     Sanctum::actingAs($client);
-    $demandeId = creerDemande(['demandeur_id' => $client->id_utilisateur, 'statut' => 'ATTRIBUEE']);
+    $demandeId = creerDemandePourAnnuler(['demandeur_id' => $client->id_utilisateur, 'statut' => 'ATTRIBUEE']);
     creerOffre($demandeId, $intervenant->id_utilisateur, 'RETENUE');
 
     $response = $this->postJson("/api/v1/demandes/{$demandeId}/annuler", [
@@ -99,7 +99,7 @@ it('permet au client d\'annuler sa demande ATTRIBUEE', function () {
 it('refuse l\'annulation d\'une demande ANNULEE', function () {
     $client = Utilisateur::factory()->role(Role::Client)->create();
     Sanctum::actingAs($client);
-    $demandeId = creerDemande(['demandeur_id' => $client->id_utilisateur, 'statut' => 'ANNULEE']);
+    $demandeId = creerDemandePourAnnuler(['demandeur_id' => $client->id_utilisateur, 'statut' => 'ANNULEE']);
 
     $response = $this->postJson("/api/v1/demandes/{$demandeId}/annuler", [
         'motif' => 'Motif d\'annulation',
@@ -113,7 +113,7 @@ it('refuse l\'annulation d\'une demande d\'un autre client', function () {
     $client1 = Utilisateur::factory()->role(Role::Client)->create();
     $client2 = Utilisateur::factory()->role(Role::Client)->create();
     Sanctum::actingAs($client2);
-    $demandeId = creerDemande(['demandeur_id' => $client1->id_utilisateur]);
+    $demandeId = creerDemandePourAnnuler(['demandeur_id' => $client1->id_utilisateur]);
 
     $response = $this->postJson("/api/v1/demandes/{$demandeId}/annuler", [
         'motif' => 'Motif d\'annulation',
@@ -123,7 +123,7 @@ it('refuse l\'annulation d\'une demande d\'un autre client', function () {
 });
 
 it('refuse l\'annulation sans authentification', function () {
-    $demandeId = creerDemande();
+    $demandeId = creerDemandePourAnnuler();
 
     $response = $this->postJson("/api/v1/demandes/{$demandeId}/annuler", [
         'motif' => 'Motif d\'annulation',
@@ -135,7 +135,7 @@ it('refuse l\'annulation sans authentification', function () {
 it('refuse l\'annulation avec un mauvais rôle', function () {
     $intervenant = Utilisateur::factory()->role(Role::Intervenant)->create();
     Sanctum::actingAs($intervenant);
-    $demandeId = creerDemande(['demandeur_id' => $intervenant->id_utilisateur]);
+    $demandeId = creerDemandePourAnnuler(['demandeur_id' => $intervenant->id_utilisateur]);
 
     $response = $this->postJson("/api/v1/demandes/{$demandeId}/annuler", [
         'motif' => 'Motif d\'annulation',

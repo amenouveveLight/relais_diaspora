@@ -7,7 +7,7 @@ use App\Modules\Requests\Domain\StatutOffre;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 
-function creerDemande(array $surcharge = []): int
+function creerDemandePourAdressePrecisePourAdressePrecise(array $surcharge = []): int
 {
     return DB::table('demandes')->insertGetId(array_merge([
         'demandeur_id' => Utilisateur::factory()->role(Role::Client)->create()->id_utilisateur,
@@ -19,7 +19,7 @@ function creerDemande(array $surcharge = []): int
     ], $surcharge), 'id_demande');
 }
 
-function creerOffre(int $demandeId, int $intervenantId, string $statut = 'EN_ATTENTE'): int
+function creerOffrePourAdressePrecisePourAdressePrecise(int $demandeId, int $intervenantId, string $statut = 'EN_ATTENTE'): int
 {
     return DB::table('offres')->insertGetId([
         'demande_id' => $demandeId,
@@ -31,7 +31,7 @@ function creerOffre(int $demandeId, int $intervenantId, string $statut = 'EN_ATT
     ], 'id_offre');
 }
 
-function intervenantValide(): Utilisateur
+function intervenantValidePourAdressePrecisePourAdressePrecise(): Utilisateur
 {
     $intervenant = Utilisateur::factory()->role(Role::Intervenant)->create();
     DB::table('profils_intervenant')->insert([
@@ -46,13 +46,13 @@ function intervenantValide(): Utilisateur
 
 it('l\'intervenant retenu perd l\'accès à l\'adresse précise après retrait de son offre', function () {
     $client = Utilisateur::factory()->role(Role::Client)->create();
-    $intervenant = intervenantValide();
-    $demandeId = creerDemande([
+    $intervenant = intervenantValidePourAdressePrecise();
+    $demandeId = creerDemandePourAdressePrecise([
         'demandeur_id' => $client->id_utilisateur,
         'statut' => 'ATTRIBUEE',
         'adresse_precise' => 'Adresse secrète',
     ]);
-    $offreId = creerOffre($demandeId, $intervenant->id_utilisateur, 'RETENUE');
+    $offreId = creerOffrePourAdressePrecise($demandeId, $intervenant->id_utilisateur, 'RETENUE');
 
     // Avant retrait : l'intervenant voit l'adresse
     Sanctum::actingAs($intervenant);
@@ -78,7 +78,7 @@ it('l\'intervenant retenu perd l\'accès à l\'adresse précise après retrait d
 it('le client conserve l\'accès à l\'adresse précise après annulation de sa demande', function () {
     $client = Utilisateur::factory()->role(Role::Client)->create();
     Sanctum::actingAs($client);
-    $demandeId = creerDemande([
+    $demandeId = creerDemandePourAdressePrecise([
         'demandeur_id' => $client->id_utilisateur,
         'statut' => 'PUBLIEE',
         'adresse_precise' => 'Adresse secrète',
@@ -106,15 +106,15 @@ it('le client conserve l\'accès à l\'adresse précise après annulation de sa 
 
 it('un intervenant non retenu ne voit jamais l\'adresse précise', function () {
     $client = Utilisateur::factory()->role(Role::Client)->create();
-    $intervenant1 = intervenantValide();
-    $intervenant2 = intervenantValide();
-    $demandeId = creerDemande([
+    $intervenant1 = intervenantValidePourAdressePrecise();
+    $intervenant2 = intervenantValidePourAdressePrecise();
+    $demandeId = creerDemandePourAdressePrecise([
         'demandeur_id' => $client->id_utilisateur,
         'statut' => 'ATTRIBUEE',
         'adresse_precise' => 'Adresse secrète',
     ]);
-    creerOffre($demandeId, $intervenant1->id_utilisateur, 'RETENUE');
-    creerOffre($demandeId, $intervenant2->id_utilisateur, 'REFUSEE');
+    creerOffrePourAdressePrecise($demandeId, $intervenant1->id_utilisateur, 'RETENUE');
+    creerOffrePourAdressePrecise($demandeId, $intervenant2->id_utilisateur, 'REFUSEE');
 
     Sanctum::actingAs($intervenant2);
     $response = $this->getJson("/api/v1/demandes/{$demandeId}");
