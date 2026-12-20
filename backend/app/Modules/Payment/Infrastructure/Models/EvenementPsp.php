@@ -38,7 +38,7 @@ final class EvenementPsp extends Model
         ];
     }
 
-    protected static function newFactory(): EvenementPspFactory
+    protected static function newFactory(): \App\Modules\Payment\Infrastructure\Database\Factories\EvenementPspFactory
     {
         return \App\Modules\Payment\Infrastructure\Database\Factories\EvenementPspFactory::new();
     }

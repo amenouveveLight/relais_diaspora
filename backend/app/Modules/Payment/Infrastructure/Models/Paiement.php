@@ -91,7 +91,7 @@ final class Paiement extends Model
         return $this->hasMany(Litige::class, 'paiement_id');
     }
 
-    protected static function newFactory(): PaiementFactory
+    protected static function newFactory(): \App\Modules\Payment\Infrastructure\Database\Factories\PaiementFactory
     {
         return \App\Modules\Payment\Infrastructure\Database\Factories\PaiementFactory::new();
     }

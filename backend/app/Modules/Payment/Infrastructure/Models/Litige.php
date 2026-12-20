@@ -54,7 +54,7 @@ final class Litige extends Model
         return $this->belongsTo(Utilisateur::class, 'decide_par');
     }
 
-    protected static function newFactory(): LitigeFactory
+    protected static function newFactory(): \App\Modules\Payment\Infrastructure\Database\Factories\LitigeFactory
     {
         return \App\Modules\Payment\Infrastructure\Database\Factories\LitigeFactory::new();
     }

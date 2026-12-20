@@ -46,7 +46,7 @@ final class Ecriture extends Model
         return $this->belongsTo(Paiement::class, 'paiement_id');
     }
 
-    protected static function newFactory(): EcritureFactory
+    protected static function newFactory(): \App\Modules\Payment\Infrastructure\Database\Factories\EcritureFactory
     {
         return \App\Modules\Payment\Infrastructure\Database\Factories\EcritureFactory::new();
     }
