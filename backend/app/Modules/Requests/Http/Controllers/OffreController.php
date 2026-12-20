@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Requests\Application\ChoisirOffre;
 use App\Modules\Requests\Application\DeposerOffre;
 use App\Modules\Requests\Application\OffreADeposer;
+use App\Modules\Requests\Application\RetirerOffre;
 use App\Modules\Requests\Domain\DemandeDUnAutre;
 use App\Modules\Requests\Domain\DemandeFermee;
 use App\Modules\Requests\Domain\DescriptionContientContact;
@@ -14,6 +15,7 @@ use App\Modules\Requests\Domain\MontantAuDessusDuBudget;
 use App\Modules\Requests\Domain\OffreDejaDeposee;
 use App\Modules\Requests\Domain\OffreIndisponible;
 use App\Modules\Requests\Domain\OffreSurSaDemande;
+use App\Modules\Requests\Domain\OffreTerminee;
 use App\Modules\Requests\Http\Requests\DeposerOffreRequest;
 use App\Modules\Requests\Http\Resources\OffreResource;
 use App\Modules\Requests\Infrastructure\Models\Demande;
@@ -73,5 +75,25 @@ class OffreController extends Controller
         }
 
         return (new OffreResource($retenue))->response();
+    }
+
+    public function retirer(Request $request, Offre $offre, RetirerOffre $retirer): JsonResponse
+    {
+        try {
+            $offre = $retirer->executer(
+                (int) $offre->id_offre,
+                (int) $request->user()->getAuthIdentifier(),
+                $request->input('motif')
+            );
+
+            return (new OffreResource($offre))->response();
+        } catch (\Exception $e) {
+            if ($e->getMessage() === 'Cette offre ne vous appartient pas.') {
+                return response()->json(['message' => $e->getMessage()], 403);
+            }
+            throw $e;
+        } catch (OffreTerminee) {
+            return response()->json(['message' => 'Cette offre ne peut plus être retirée'], 409);
+        }
     }
 }
