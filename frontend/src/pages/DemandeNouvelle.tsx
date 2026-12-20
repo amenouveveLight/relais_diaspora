@@ -168,7 +168,7 @@ export default function DemandeNouvelle() {
   const specifique = type ? DETAILS_PAR_TYPE[type] : undefined
 
   return (
-    <main className="mx-auto max-w-md pb-24 lg:max-w-3xl">
+    <main className="mx-auto max-w-md pb-24 lg:max-w-5xl">
       <EnTete
         retour={{ vers: '/app/demandes', texte: 'Demandes' }}
         titre="Nouvelle demande"
