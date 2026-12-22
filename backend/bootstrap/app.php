@@ -2,7 +2,7 @@
 
 use App\Modules\Identity\Domain\CodeOtpInvalide;
 use App\Modules\Identity\Domain\PlafondTentativesAtteint;
-use App\Modules\identity\Http\Middleware\ExigerRole;
+use App\Modules\Identity\Http\Middleware\ExigerRole;
 use App\Modules\Payment\Domain\LitigeDejaOuvertException;
 use App\Modules\Payment\Domain\LitigeTropTardException;
 use App\Modules\Payment\Domain\TransitionPaiementInterdite;
@@ -11,6 +11,7 @@ use App\Modules\Requests\Domain\ActeurMissionNonAutorise;
 use App\Modules\Requests\Domain\CodeRemiseInvalide;
 use App\Modules\Requests\Domain\TransitionMissionInvalide;
 use App\Modules\Shared\Http\Middleware\ForcerReponseJson;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -19,6 +20,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -95,15 +97,35 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Toute autre exception → 500 générique sans message interne
         $exceptions->render(function (Throwable $e, Request $request) {
-            if ($request->is('api/*')) {
-                Log::error('Exception non gérée', [
-                    'message' => $e->getMessage(),
-                    'file' => $e->getFile(),
-                    'line' => $e->getLine(),
-                    'trace' => $e->getTraceAsString(),
-                ]);
-
-                return response()->json(['error' => 'Erreur serveur'], 500);
+            if (! $request->is('api/*')) {
+                return null;
             }
+
+            if ($e instanceof AuthorizationException) {
+                return response()->json(['error' => 'Accès refusé'], 403);
+            }
+
+            if ($e instanceof HttpExceptionInterface) {
+                $message = match ($e->getStatusCode()) {
+                    403 => 'Accès refusé',
+                    404 => 'Ressource non trouvée',
+                    default => $e->getMessage() ?: 'Erreur HTTP',
+                };
+
+                return response()->json(
+                    ['error' => $message],
+                    $e->getStatusCode(),
+                    $e->getHeaders(),
+                );
+            }
+
+            Log::error('Exception non gérée', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            return response()->json(['error' => 'Erreur serveur'], 500);
         });
     })->create();
