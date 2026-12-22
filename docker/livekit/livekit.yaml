@@ -1,0 +1,19 @@
+# LiveKit configuration for Relais Diaspora
+# TURN enabled to mask IP addresses (cahier §04 A)
+
+port: 7880
+rtc:
+  port_range_start: 50000
+  port_range_end: 50100
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: true
+turn:
+  enabled: true
+  udp_port: 3478
+  relay_range_start: 50000
+  relay_range_end: 50100
+redis:
+  address: redis:6379
+# Keys configured via LIVEKIT_KEYS environment variable
+# Format: API_KEY:API_SECRET

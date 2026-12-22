@@ -1,0 +1,19 @@
+{
+  "name": "psp-simulator",
+  "version": "1.0.0",
+  "description": "Simulateur de prestataire de paiement pour Relais Diaspora",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "dependencies": {
+    "express": "4.19.2",
+    "express-rate-limit": "7.2.0",
+    "uuid": "10.0.0"
+  },
+  "engines": {
+    "node": ">=24.0.0 <25.0.0"
+  }
+}
