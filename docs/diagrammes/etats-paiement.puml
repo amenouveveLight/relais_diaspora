@@ -1,0 +1,45 @@
+@startuml États du Paiement
+skinparam state {
+  BackgroundColor<<INITIE>> LightGreen
+  BackgroundColor<<SEQUESTRE>> LightBlue
+  BackgroundColor<<CLOTURE>> LightGray
+  BackgroundColor<<LITIGE>> LightPink
+  BackgroundColor<<ECHEC>> LightYellow
+}
+
+[*] --> INITIE : Client initie
+
+state INITIE {
+  [*] --> ATTENTE_FONDS : Webhook envoyé au PSP
+}
+
+state ATTENTE_FONDS {
+  [*] --> SEQUESTRE : FONDS_CONFIRMES
+  [*] --> ECHEC : FONDS_REFUSES
+}
+
+state SEQUESTRE {
+  [*] --> VERSEMENT_ENVOYE : Client valide remise
+}
+
+state VERSEMENT_ENVOYE {
+  [*] --> ATTENTE_CONFIRMATION : Transaction envoyée
+}
+
+state ATTENTE_CONFIRMATION {
+  [*] --> CLOTURE : VERSEMENT_CONFIRME
+  [*] --> LITIGE : Non reçu après 72h
+}
+
+state CLOTURE
+state LITIGE
+
+SEQUESTRE --> LITIGE : Contestation par client ou intervenant
+LITIGE --> CLOTURE : Résolu (verser ou rembourser)
+
+INITIE --> ECHEC : Erreur technique
+CLOTURE --> [*]
+ECHEC --> [*]
+LITIGE --> [*] : (optionnel si remboursé)
+
+@enduml

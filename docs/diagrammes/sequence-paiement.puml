@@ -1,0 +1,44 @@
+@startuml Séquence Paiement
+actor Client
+actor Intervenant
+participant "API Laravel" as API
+participant "PSP Simulé" as PSP
+database "PostgreSQL" as DB
+
+Client -> API: POST /paiements (Idempotency-Key)
+API -> DB: Créer paiement (INITIE)
+API -> PSP: Envoi webhook initie_paiement
+PSP --> API: 202 Accepted
+API --> Client: 201 {id_paiement, statut: INITIE}
+
+PSP -> API: POST /webhooks/psp (FONDS_CONFIRMES)
+API -> API: Vérifier signature HMAC
+API -> DB: Mise à jour paiement (ATTENTE_FONDS -> SEQUESTRE)
+API -> DB: Écriture BLOCAGE
+API --> PSP: 200 OK
+
+Client -> API: POST /paiements/{id}/otp
+API -> Client: Code OTP envoyé
+
+Client -> API: POST /paiements/{id}/confirmer (role: CLIENT, code)
+API -> API: Vérifier OTP
+API -> DB: Confirmation CLIENT
+API --> Client: 200 {statut: SEQUESTRE}
+
+Intervenant -> API: POST /paiements/{id}/otp
+API -> Intervenant: Code OTP envoyé
+
+Intervenant -> API: POST /paiements/{id}/confirmer (role: INTERVENANT, code)
+API -> API: Vérifier OTP
+API -> DB: Confirmation INTERVENANT
+API -> DB: Mise à jour (SEQUESTRE -> VERSEMENT_ENVOYE)
+API -> PSP: Déclencher versement
+API --> Intervenant: 200 {statut: VERSEMENT_ENVOYE}
+
+PSP -> API: POST /webhooks/psp (VERSEMENT_CONFIRME)
+API -> API: Vérifier signature
+API -> DB: Mise à jour (ATTENTE_CONFIRMATION -> CLOTURE)
+API -> DB: Écriture LIBERATION
+API --> PSP: 200 OK
+
+@enduml

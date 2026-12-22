@@ -1,0 +1,589 @@
+{
+  "name": "Relais Diaspora API",
+  "version": "1.0.0",
+  "environments": {
+    "Local": {
+      "BASE_URL": "http://localhost:8000/api/v1"
+    }
+  },
+  "folders": [
+    {
+      "name": "Auth",
+      "requests": [
+        {
+          "name": "Inscription",
+          "method": "POST",
+          "url": "{{BASE_URL}}/auth/register",
+          "body": {
+            "type": "json",
+            "json": {
+              "nom": "Test Client",
+              "pseudonyme": "testclient",
+              "email": "test@example.com",
+              "telephone": "+22890000000",
+              "mot_de_passe": "Password123",
+              "mot_de_passe_confirmation": "Password123",
+              "politique_acceptee": true,
+              "role": "CLIENT"
+            }
+          }
+        },
+        {
+          "name": "Connexion (mot de passe)",
+          "method": "POST",
+          "url": "{{BASE_URL}}/auth/login",
+          "body": {
+            "type": "json",
+            "json": {
+              "email": "test@example.com",
+              "mot_de_passe": "Password123"
+            }
+          }
+        },
+        {
+          "name": "Vérification OTP",
+          "method": "POST",
+          "url": "{{BASE_URL}}/auth/otp/verify",
+          "body": {
+            "type": "json",
+            "json": {
+              "email": "test@example.com",
+              "code": "123456"
+            }
+          }
+        },
+        {
+          "name": "Profil connecté",
+          "method": "GET",
+          "url": "{{BASE_URL}}/auth/me",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        },
+        {
+          "name": "Déconnexion",
+          "method": "POST",
+          "url": "{{BASE_URL}}/auth/logout",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "requests": [
+        {
+          "name": "Valider intervenant",
+          "method": "PATCH",
+          "url": "{{BASE_URL}}/admin/intervenants/1/validation",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ],
+          "body": {
+            "type": "json",
+            "json": {
+              "decision": "VALIDE"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Demandes",
+      "requests": [
+        {
+          "name": "Lister demandes",
+          "method": "GET",
+          "url": "{{BASE_URL}}/demandes",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        },
+        {
+          "name": "Publier demande",
+          "method": "POST",
+          "url": "{{BASE_URL}}/demandes",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ],
+          "body": {
+            "type": "json",
+            "json": {
+              "type": "COURSE",
+              "titre": "Course test",
+              "description": "Description de la course",
+              "lieu": "Lomé",
+              "budget_max": 50000,
+              "delai_souhaite": "2026-12-20",
+              "lignes": [
+                {
+                  "libelle": "Riz",
+                  "quantite": 2,
+                  "prix_max": 10000
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Détail demande",
+          "method": "GET",
+          "url": "{{BASE_URL}}/demandes/1",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Offres",
+      "requests": [
+        {
+          "name": "Lister offres demande",
+          "method": "GET",
+          "url": "{{BASE_URL}}/demandes/1/offres",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        },
+        {
+          "name": "Déposer offre",
+          "method": "POST",
+          "url": "{{BASE_URL}}/demandes/1/offres",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ],
+          "body": {
+            "type": "json",
+            "json": {
+              "proposition": "Je peux faire cette course",
+              "montant": 45000,
+              "delai_jours": 2
+            }
+          }
+        },
+        {
+          "name": "Accepter offre",
+          "method": "POST",
+          "url": "{{BASE_URL}}/offres/1/accepter",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Missions",
+      "requests": [
+        {
+          "name": "Lire mission",
+          "method": "GET",
+          "url": "{{BASE_URL}}/demandes/1/mission",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        },
+        {
+          "name": "Démarrer mission",
+          "method": "POST",
+          "url": "{{BASE_URL}}/missions/1/demarrer",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        },
+        {
+          "name": "Déposer étape",
+          "method": "POST",
+          "url": "{{BASE_URL}}/missions/1/etapes",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ],
+          "body": {
+            "type": "json",
+            "json": {
+              "description": "J'ai acheté les articles"
+            }
+          }
+        },
+        {
+          "name": "Mettre en route",
+          "method": "POST",
+          "url": "{{BASE_URL}}/missions/1/en-route",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        },
+        {
+          "name": "Livrer",
+          "method": "POST",
+          "url": "{{BASE_URL}}/missions/1/livrer",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        },
+        {
+          "name": "Confirmer réception",
+          "method": "POST",
+          "url": "{{BASE_URL}}/missions/1/confirmer",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ],
+          "body": {
+            "type": "json",
+            "json": {
+              "code": "123456"
+            }
+          }
+        },
+        {
+          "name": "Annuler mission",
+          "method": "POST",
+          "url": "{{BASE_URL}}/missions/1/annuler",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ],
+          "body": {
+            "type": "json",
+            "json": {
+              "raison": "Annulation pour raison personnelle"
+            }
+          }
+        },
+        {
+          "name": "Générer code remise",
+          "method": "GET",
+          "url": "{{BASE_URL}}/missions/1/code-remise",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        },
+        {
+          "name": "Régénérer code remise",
+          "method": "POST",
+          "url": "{{BASE_URL}}/missions/1/code-remise/regenerer",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Messages",
+      "requests": [
+        {
+          "name": "Lister messages",
+          "method": "GET",
+          "url": "{{BASE_URL}}/demandes/1/messages",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        },
+        {
+          "name": "Envoyer message",
+          "method": "POST",
+          "url": "{{BASE_URL}}/demandes/1/messages",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ],
+          "body": {
+            "type": "json",
+            "json": {
+              "texte": "Bonjour, je suis prêt à commencer"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fichiers",
+      "requests": [
+        {
+          "name": "Déposer fichier offre",
+          "method": "POST",
+          "url": "{{BASE_URL}}/offres/1/fichiers",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ],
+          "body": {
+            "type": "multipart-form",
+            "multipart": [
+              {
+                "key": "fichier",
+                "type": "file",
+                "filePath": ""
+              }
+            ]
+          }
+        },
+        {
+          "name": "Déposer pièce profil",
+          "method": "POST",
+          "url": "{{BASE_URL}}/profil/piece",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ],
+          "body": {
+            "type": "multipart-form",
+            "multipart": [
+              {
+                "key": "fichier",
+                "type": "file",
+                "filePath": ""
+              }
+            ]
+          }
+        },
+        {
+          "name": "Télécharger fichier",
+          "method": "GET",
+          "url": "{{BASE_URL}}/fichiers/1",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Paiements",
+      "requests": [
+        {
+          "name": "Initier paiement",
+          "method": "POST",
+          "url": "{{BASE_URL}}/paiements",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "unique-key-123"
+            }
+          ],
+          "body": {
+            "type": "json",
+            "json": {
+              "mission_id": 1
+            }
+          }
+        },
+        {
+          "name": "Confirmer paiement",
+          "method": "POST",
+          "url": "{{BASE_URL}}/paiements/1/confirmer",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ],
+          "body": {
+            "type": "json",
+            "json": {
+              "role": "CLIENT",
+              "code": "123456"
+            }
+          }
+        },
+        {
+          "name": "Demander OTP paiement",
+          "method": "POST",
+          "url": "{{BASE_URL}}/paiements/1/otp",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        },
+        {
+          "name": "Ouvrir litige",
+          "method": "POST",
+          "url": "{{BASE_URL}}/paiements/1/litige",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ],
+          "body": {
+            "type": "json",
+            "json": {
+              "motif": "Service non conforme"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Webhooks",
+      "requests": [
+        {
+          "name": "Webhook PSP",
+          "method": "POST",
+          "url": "{{BASE_URL}}/webhooks/psp",
+          "headers": [
+            {
+              "name": "X-PSP-Signature",
+              "value": "signature"
+            },
+            {
+              "name": "X-PSP-Timestamp",
+              "value": "1672531200"
+            }
+          ],
+          "body": {
+            "type": "json",
+            "json": {
+              "event_id": "evt_123",
+              "type": "FONDS_CONFIRMES",
+              "psp_transaction_id": "txn_456"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Litiges",
+      "requests": [
+        {
+          "name": "Résoudre litige",
+          "method": "PATCH",
+          "url": "{{BASE_URL}}/litiges/1/resoudre",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ],
+          "body": {
+            "type": "json",
+            "json": {
+              "decision": "VERSER",
+              "motif": "Mission exécutée correctement"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Modération",
+      "requests": [
+        {
+          "name": "Lister détections",
+          "method": "GET",
+          "url": "{{BASE_URL}}/moderation/detections",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        },
+        {
+          "name": "Lister restrictions",
+          "method": "GET",
+          "url": "{{BASE_URL}}/moderation/restrictions",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        },
+        {
+          "name": "Lever restriction",
+          "method": "POST",
+          "url": "{{BASE_URL}}/moderation/restrictions/1/lever",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        },
+        {
+          "name": "Statistiques modération",
+          "method": "GET",
+          "url": "{{BASE_URL}}/moderation/statistiques",
+          "headers": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{TOKEN}}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

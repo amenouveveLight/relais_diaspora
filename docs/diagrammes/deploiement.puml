@@ -1,0 +1,51 @@
+@startuml Schéma de Déploiement
+skinparam componentStyle rectangle
+
+package "Réseau EDGE (ports publiés)" {
+  [WAF\nModSecurity\nOWASP CRS] as WAF
+  [Nginx\nPWA + API + WebSocket] as Nginx
+  [LiveKit\nAppels audio] as LiveKit
+}
+
+package "Réseau APP (privé)" {
+  [Laravel API\n/api/v1] as API
+  [Laravel Reverb\nTemps réel] as Reverb
+  [Laravel Worker\nFiles + Webhooks] as Worker
+  [Simulateur PSP\nPaiement] as PSP
+}
+
+package "Réseau DATA (privé, aucun port)" {
+  database "PostgreSQL\nDonnées métier\n+ Journal paiements" as DB
+  database "Redis\nCache + Sessions\n+ Files" as Redis
+}
+
+cloud "Internet" as Internet
+
+Internet --> WAF : HTTPS
+WAF --> Nginx : HTTPS filtré
+Nginx --> API : HTTP interne
+Nginx --> Reverb : WebSocket interne
+
+API <--> DB : PostgreSQL
+API <--> Redis : Redis
+Reverb <--> Redis : Redis
+Worker <--> DB : PostgreSQL
+Worker <--> Redis : Redis
+
+API --> PSP : HTTP interne
+PSP --> API : Webhook HTTP interne
+
+Internet --> LiveKit : WebRTC TURN
+
+note right of WAF
+  Filtre OWASP CRS
+  Détection XSS/SQLi
+  Blocage attaques
+end note
+
+note right of DB
+  *_test pour tests
+  *_dev pour dev
+end note
+
+@enduml

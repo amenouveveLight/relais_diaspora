@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Relais Diaspora API
-  version: 0.2.0
+  version: 0.3.0
   description: >-
     API REST de la plateforme. Les contacts (nom, e-mail, téléphone) ne sont
     jamais renvoyés à un autre utilisateur : seul le pseudonyme est public.
@@ -65,7 +65,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Message"
+                $ref: "#/components/schemas/MessageSimple"
         "422":
           $ref: "#/components/responses/Validation"
         "429":
@@ -130,7 +130,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Message"
+                $ref: "#/components/schemas/MessageSimple"
         "401":
           description: Jeton absent ou invalide.
   /admin/intervenants/{profil}/validation:
@@ -419,6 +419,7 @@ paths:
   /missions/{mission}/etapes:
     post:
       summary: Déposer une étape de mission
+      description: L'étape est horodatée et la mission passe à PREUVE_DEPOSEE.
       security:
         - bearerAuth: []
       parameters:
@@ -436,11 +437,22 @@ paths:
                   maxLength: 5000
       responses:
         "200":
-          description: Étape enregistrée et mission passée à PREUVE_DEPOSEE.
+          description: Étape enregistrée.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/EtapeMission"
+        "401":
+          description: Jeton absent ou invalide.
         "403":
           description: L'utilisateur n'est pas l'intervenant retenu.
         "409":
           description: Transition non autorisée.
+        "422":
+          $ref: "#/components/responses/Validation"
   /missions/{mission}/en-route:
     post:
       summary: Signaler le départ en route
@@ -550,6 +562,480 @@ paths:
           description: L'utilisateur n'est pas le client de la mission.
         "409":
           description: Code déjà consommé ou mission dans un état invalide.
+  /demandes/{demande}/messages:
+    get:
+      summary: Lister les messages d'une demande
+      description: Réservé aux participants (demandeur et intervenant retenu). Du plus ancien au plus récent.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: demande
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Les messages filtrés (contacts masqués).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Message"
+        "401":
+          description: Jeton absent ou invalide.
+        "403":
+          description: L'utilisateur ne participe pas à cette demande.
+        "404":
+          description: Demande inconnue.
+    post:
+      summary: Envoyer un message
+      description: Le texte est analysé côté serveur avant diffusion. Les contacts sont masqués et une alerte est créée si nécessaire.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: demande
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [texte]
+              properties:
+                texte:
+                  type: string
+                  maxLength: 5000
+      responses:
+        "201":
+          description: Message envoyé et filtré.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Message"
+        "401":
+          description: Jeton absent ou invalide.
+        "403":
+          description: L'utilisateur ne participe pas à cette demande, ou compte restreint.
+        "404":
+          description: Demande inconnue.
+        "422":
+          $ref: "#/components/responses/Validation"
+        "429":
+          $ref: "#/components/responses/TropDeRequetes"
+  /offres/{offre}/fichiers:
+    post:
+      summary: Déposer un fichier pour une offre (devis)
+      description: Réservé à l'intervenant.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: offre
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [fichier]
+              properties:
+                fichier:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Fichier enregistré.
+        "401":
+          description: Jeton absent ou invalide.
+        "403":
+          description: L'utilisateur n'est pas l'intervenant de cette offre.
+        "422":
+          description: Fichier invalide ou trop volumineux.
+  /profil/piece:
+    post:
+      summary: Déposer la pièce d'identité (intervenant)
+      description: Réservé aux intervenants pour leur profil.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [fichier]
+              properties:
+                fichier:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Pièce enregistrée.
+        "401":
+          description: Jeton absent ou invalide.
+        "403":
+          description: L'utilisateur n'est pas un intervenant.
+        "422":
+          description: Fichier invalide ou trop volumineux.
+  /fichiers/{fichier}:
+    get:
+      summary: Télécharger un fichier
+      description: Les droits sont vérifiés avant de servir le fichier.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fichier
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Le fichier.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "401":
+          description: Jeton absent ou invalide.
+        "403":
+          description: L'utilisateur n'a pas le droit d'accéder à ce fichier.
+        "404":
+          description: Fichier inconnu.
+  /paiements:
+    post:
+      summary: Initier un paiement
+      description: Le client lance le paiement pour une mission. Nécessite un header Idempotency-Key.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mission_id]
+              properties:
+                mission_id:
+                  type: integer
+      responses:
+        "201":
+          description: Paiement initié.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id_paiement:
+                    type: integer
+                  statut:
+                    type: string
+                  montant_fcfa:
+                    type: integer
+                  psp_transaction_id:
+                    type: [string, "null"]
+        "400":
+          description: Header Idempotency-Key manquant.
+        "401":
+          description: Jeton absent ou invalide.
+        "403":
+          description: L'utilisateur n'est pas le client de la mission.
+        "409":
+          description: Paiement déjà existant pour cette mission.
+        "422":
+          $ref: "#/components/responses/Validation"
+  /paiements/{paiement}/confirmer:
+    post:
+      summary: Confirmer une étape de paiement avec OTP
+      description: Le client ou l'intervenant confirme leur étape avec un code OTP.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: paiement
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role, code]
+              properties:
+                role:
+                  type: string
+                  enum: [CLIENT, INTERVENANT]
+                code:
+                  type: string
+                  pattern: "^[0-9]{6}$"
+      responses:
+        "200":
+          description: Confirmation enregistrée.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id_paiement:
+                    type: integer
+                  statut:
+                    type: string
+        "400":
+          description: Erreur de confirmation.
+        "401":
+          description: Jeton absent ou invalide.
+        "422":
+          $ref: "#/components/responses/Validation"
+  /paiements/{paiement}/otp:
+    post:
+      summary: Demander un code OTP pour confirmer un paiement
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: paiement
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Code OTP envoyé.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageSimple"
+        "401":
+          description: Jeton absent ou invalide.
+        "400":
+          description: Erreur lors de l'envoi du code.
+  /paiements/{paiement}/litige:
+    post:
+      summary: Ouvrir un litige sur un paiement
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: paiement
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                motif:
+                  type: string
+                  maxLength: 500
+      responses:
+        "201":
+          description: Litige ouvert.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id_litige:
+                    type: integer
+                  statut:
+                    type: string
+        "401":
+          description: Jeton absent ou invalide.
+        "409":
+          description: Litige déjà ouvert sur ce paiement.
+        "422":
+          $ref: "#/components/responses/Validation"
+  /webhooks/psp:
+    post:
+      summary: Webhook du simulateur de paiement
+      description: Signature HMAC-SHA256 vérifiée. Les événements sont traités de manière idempotente.
+      security: []
+      parameters:
+        - name: X-PSP-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: X-PSP-Timestamp
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event_id, type, psp_transaction_id]
+              properties:
+                event_id:
+                  type: string
+                type:
+                  type: string
+                  enum: [FONDS_CONFIRMES, FONDS_REFUSES, VERSEMENT_CONFIRME]
+                psp_transaction_id:
+                  type: string
+      responses:
+        "200":
+          description: Événement traité ou déjà traité.
+        "401":
+          description: Signature invalide ou timestamp trop ancien.
+        "400":
+          description: Payload invalide.
+  /litiges/{litige}/resoudre:
+    patch:
+      summary: Résoudre un litige (responsable)
+      description: Le responsable décide de verser ou rembourser.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: litige
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, motif]
+              properties:
+                decision:
+                  type: string
+                  enum: [VERSER, REMBOURSER]
+                motif:
+                  type: string
+                  maxLength: 500
+      responses:
+        "200":
+          description: Litige résolu.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id_paiement:
+                    type: integer
+                  statut:
+                    type: string
+        "401":
+          description: Jeton absent ou invalide.
+        "403":
+          description: Rôle insuffisant.
+        "404":
+          description: Litige inconnu.
+        "422":
+          $ref: "#/components/responses/Validation"
+  /moderation/detections:
+    get:
+      summary: Lister les détections (responsable)
+      description: Liste les détections récentes.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Liste des détections.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Detection"
+        "401":
+          description: Jeton absent ou invalide.
+        "403":
+          description: Rôle insuffisant.
+  /moderation/restrictions:
+    get:
+      summary: Lister les utilisateurs restreints (responsable)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Liste des restrictions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Recidive"
+        "401":
+          description: Jeton absent ou invalide.
+        "403":
+          description: Rôle insuffisant.
+  /moderation/restrictions/{utilisateurId}/lever:
+    post:
+      summary: Lever une restriction (responsable)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: utilisateurId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Restriction levée.
+        "401":
+          description: Jeton absent ou invalide.
+        "403":
+          description: Rôle insuffisant.
+        "404":
+          description: Utilisateur inconnu.
+  /moderation/statistiques:
+    get:
+      summary: Statistiques de modération (responsable)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Statistiques.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total_detections:
+                    type: integer
+                  total_restrictions:
+                    type: integer
+                  detections_par_type:
+                    type: object
+                    additionalProperties:
+                      type: integer
+        "401":
+          description: Jeton absent ou invalide.
+        "403":
+          description: Rôle insuffisant.
 components:
   securitySchemes:
     bearerAuth:
@@ -572,7 +1058,7 @@ components:
     TropDeRequetes:
       description: Limite de débit atteinte.
   schemas:
-    Message:
+    MessageSimple:
       type: object
       properties:
         message:
@@ -865,3 +1351,62 @@ components:
         date_creation:
           type: string
           format: date-time
+    Message:
+      type: object
+      properties:
+        id_message:
+          type: integer
+        demande_id:
+          type: integer
+        auteur_id:
+          type: integer
+        texte:
+          type: string
+        date_creation:
+          type: string
+          format: date-time
+    Detection:
+      type: object
+      properties:
+        id_detection:
+          type: integer
+        utilisateur_id:
+          type: integer
+        type_contenu:
+          type: string
+        contenu_id:
+          type: [integer, "null"]
+        type_detection:
+          type: string
+        score:
+          type: integer
+        texte_original:
+          type: string
+        texte_normalise:
+          type: string
+        detections:
+          type: object
+        decision:
+          type: string
+        date_detection:
+          type: string
+          format: date-time
+    Recidive:
+      type: object
+      properties:
+        id_recedive:
+          type: integer
+        utilisateur_id:
+          type: integer
+        compteur_detections:
+          type: integer
+        derniere_detection:
+          type: [string, "null"]
+          format: date-time
+        restreint:
+          type: boolean
+        date_restriction:
+          type: [string, "null"]
+          format: date-time
+        restreint_par:
+          type: [integer, "null"]

@@ -1,0 +1,44 @@
+@startuml États de la Mission
+skinparam state {
+  BackgroundColor<<PUBLIEE>> LightGreen
+  BackgroundColor<<ATTRIBUEE>> LightBlue
+  BackgroundColor<<EN_COURS>> LightYellow
+  BackgroundColor<<LIVREE>> LightCyan
+  BackgroundColor<<CONFIRMEE>> LightGray
+  BackgroundColor<<ANNULEE>> LightPink
+}
+
+[*] --> ATTRIBUEE : Offre acceptée
+
+state ATTRIBUEE {
+  [*] --> EN_COURS : Démarrer par l'intervenant
+}
+
+state EN_COURS {
+  [*] --> PREUVE_DEPOSEE : Déposer étape
+}
+
+state PREUVE_DEPOSEE {
+  [*] --> EN_ROUTE : Mettre en route
+}
+
+state EN_ROUTE {
+  [*] --> LIVREE : Livrer
+}
+
+state LIVREE {
+  [*] --> CONFIRMEE : Confirmer avec code
+}
+
+state CONFIRMEE
+state ANNULEE
+
+ATTRIBUEE --> ANNULEE : Annuler
+EN_COURS --> ANNULEE : Annuler
+PREUVE_DEPOSEE --> ANNULEE : Annuler
+EN_ROUTE --> ANNULEE : Annuler
+
+CONFIRMEE --> [*]
+ANNULEE --> [*]
+
+@enduml
