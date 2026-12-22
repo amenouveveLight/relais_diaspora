@@ -19,7 +19,7 @@ final class WebhookPspController
 
     public function traiter(Request $request): JsonResponse
     {
-        $secret = env('PSP_WEBHOOK_SECRET');
+        $secret = config('parametres.psp_webhook_secret');
         $tolerance = (int) config('parametres.tolerance_webhook_secondes', 300);
 
         // Vérifier la signature HMAC-SHA256

@@ -3,12 +3,15 @@
 use App\Modules\Identity\Domain\CodeOtpInvalide;
 use App\Modules\Identity\Domain\PlafondTentativesAtteint;
 use App\Modules\identity\Http\Middleware\ExigerRole;
+use App\Modules\Payment\Domain\LitigeDejaOuvertException;
+use App\Modules\Payment\Domain\LitigeTropTardException;
 use App\Modules\Payment\Domain\TransitionPaiementInterdite;
 use App\Modules\Payment\Domain\UtilisateurNonAutoriseException;
 use App\Modules\Requests\Domain\ActeurMissionNonAutorise;
 use App\Modules\Requests\Domain\CodeRemiseInvalide;
 use App\Modules\Requests\Domain\TransitionMissionInvalide;
 use App\Modules\Shared\Http\Middleware\ForcerReponseJson;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -38,10 +41,24 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
+        // Authentication → 401
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['error' => 'Unauthenticated'], 401);
+            }
+        });
+
         // Transition invalide (mission ou paiement) → 409
-        $exceptions->render(function (TransitionMissionInvalide|TransitionPaiementInterdite $e, Request $request) {
+        $exceptions->render(function (TransitionMissionInvalide|TransitionPaiementInterdite|LitigeTropTardException $e, Request $request) {
             if ($request->is('api/*')) {
                 return response()->json(['error' => $e->getMessage()], 409);
+            }
+        });
+
+        // Litige déjà ouvert → 400
+        $exceptions->render(function (LitigeDejaOuvertException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['error' => $e->getMessage()], 400);
             }
         });
 

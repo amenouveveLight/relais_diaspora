@@ -12,7 +12,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/paiements', [PaiementController::class, 'initier']);
     Route::post('/paiements/{paiement}/confirmer', [PaiementController::class, 'confirmer']);
     Route::post('/paiements/{paiement}/otp', [PaiementController::class, 'demanderOtp']);
-    Route::post('/paiements/{paiement}/litige', [PaiementController::class, 'ouvrirLitige']);
+    Route::post('/paiements/{paiement}/litiges', [PaiementController::class, 'ouvrirLitige']);
 
     // Litiges
     Route::post('/litiges/{litige}/resoudre', [LitigeController::class, 'resoudre']);
@@ -20,4 +20,3 @@ Route::middleware('auth:sanctum')->group(function () {
 
 // Webhook PSP (sans authentification)
 Route::post('/webhooks/psp', [WebhookPspController::class, 'traiter']);
-

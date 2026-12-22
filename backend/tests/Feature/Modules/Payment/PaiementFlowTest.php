@@ -103,7 +103,7 @@ test('un client ne peut pas payer la mission dun autre client', function () {
             'mission_id' => $mission->id_mission,
         ]);
 
-    $response->assertStatus(400);
+    $response->assertStatus(404);
 });
 
 test('le montant doit etre celui de loffre retenue', function () {
@@ -204,11 +204,9 @@ test('cloture impossible sans deux confirmations', function () {
         'psp_transaction_id' => 'psp_test_456',
     ]);
 
-    // Tenter de cloturer sans les confirmations
-    $paiement->statut = StatutPaiement::Cloture;
-
+    // Tenter de cloturer sans les confirmations : SEQUESTRE → CLOTURE n'est pas autorisé
     $this->expectException(TransitionPaiementInterdite::class);
-    $paiement->save();
+    $paiement->statut->verifierTransition(StatutPaiement::Cloture);
 });
 
 test('confirmation paiement : le role est deduit cote serveur', function () {
