@@ -15,13 +15,11 @@ final class VerifierOtp
 {
     public function executer(int $utilisateurId, string $code, string $finalite): void
     {
-        DB::transaction(function () use ($utilisateurId, $code, $finalite): void {
+        $valide = DB::transaction(function () use ($utilisateurId, $code, $finalite): bool {
             $utilisateur = Utilisateur::whereKey($utilisateurId)->first();
 
             if ($utilisateur === null || $utilisateur->statut !== StatutUtilisateur::Actif) {
-                throw ValidationException::withMessages([
-                    'code' => ['Le code est invalide ou a expiré.'],
-                ]);
+                return false;
             }
 
             $otp = $utilisateur->codesOtp()
@@ -32,9 +30,7 @@ final class VerifierOtp
                 ->first();
 
             if (! $otp) {
-                throw ValidationException::withMessages([
-                    'code' => ['Le code est invalide ou a expiré.'],
-                ]);
+                return false;
             }
 
             $etat = RegleOtp::etat(
@@ -45,17 +41,13 @@ final class VerifierOtp
             );
 
             if ($etat !== EtatOtp::Valide) {
-                throw ValidationException::withMessages([
-                    'code' => ['Le code est invalide ou a expiré.'],
-                ]);
+                return false;
             }
 
             if (! Hash::check($code, $otp->code_hash)) {
                 $otp->increment('tentatives');
 
-                throw ValidationException::withMessages([
-                    'code' => ['Le code est invalide ou a expiré.'],
-                ]);
+                return false;
             }
 
             // Réussite : on consomme ce code et tous les autres codes de cette finalité ouverts.
@@ -63,6 +55,14 @@ final class VerifierOtp
                 ->where('finalite', $finalite)
                 ->whereNull('utilise_le')
                 ->update(['utilise_le' => now()]);
+
+            return true;
         });
+
+        if (! $valide) {
+            throw ValidationException::withMessages([
+                'code' => ['Le code est invalide ou a expiré.'],
+            ]);
+        }
     }
 }

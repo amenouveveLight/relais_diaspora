@@ -7,6 +7,7 @@ use App\Modules\Requests\Application\AnnulerDemande;
 use App\Modules\Requests\Application\DemandeAPublier;
 use App\Modules\Requests\Application\PeutVoirAdressePrecise;
 use App\Modules\Requests\Application\PublierDemande;
+use App\Modules\Requests\Domain\DemandeDUnAutre;
 use App\Modules\Requests\Domain\DemandeTerminee;
 use App\Modules\Requests\Domain\DescriptionContientContact;
 use App\Modules\Requests\Domain\StatutDemande;
@@ -87,6 +88,8 @@ class DemandeController extends Controller
 
             return (new DemandeResource($demande))->response();
         } catch (DescriptionContientContact $e) {
+            return response()->json(['message' => $e->getMessage()], 403);
+        } catch (DemandeDUnAutre $e) {
             return response()->json(['message' => $e->getMessage()], 403);
         } catch (DemandeTerminee $e) {
             return response()->json(['message' => 'Cette demande ne peut plus être annulée'], 409);

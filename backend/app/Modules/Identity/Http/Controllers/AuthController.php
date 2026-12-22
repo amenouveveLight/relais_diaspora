@@ -15,6 +15,7 @@ use App\Modules\Identity\Http\Resources\UtilisateurPriveResource;
 use App\Modules\Identity\Infrastructure\Models\Utilisateur;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
@@ -48,8 +49,13 @@ class AuthController extends Controller
         $email = $request->validated('email');
         $code = $request->validated('code');
 
-        // Trouver l'utilisateur par email pour obtenir son ID
-        $utilisateur = Utilisateur::where('email', $email)->firstOrFail();
+        $utilisateur = Utilisateur::where('email', $email)->first();
+
+        if ($utilisateur === null) {
+            throw ValidationException::withMessages([
+                'code' => ['Le code est invalide ou a expiré.'],
+            ]);
+        }
 
         // Vérifier l'OTP avec l'ID utilisateur et la finalité CONNEXION
         $verifierOtp->executer($utilisateur->id_utilisateur, $code, 'CONNEXION');

@@ -2,7 +2,9 @@
 
 namespace App\Modules\Requests\Application;
 
+use App\Modules\Requests\Domain\DemandeDUnAutre;
 use App\Modules\Requests\Domain\DemandeTerminee;
+use App\Modules\Requests\Domain\StatutDemande;
 use App\Modules\Requests\Infrastructure\Models\Demande;
 use App\Modules\Requests\Infrastructure\Models\TransitionDemandeOffre;
 use Illuminate\Support\Facades\DB;
@@ -15,26 +17,25 @@ readonly class AnnulerDemande
             $demande = Demande::lockForUpdate()->findOrFail($demandeId);
 
             if ((int) $demande->demandeur_id !== $demandeurId) {
-                throw new \Exception('Cette demande ne vous appartient pas.');
+                throw new DemandeDUnAutre('Cette demande ne vous appartient pas.');
             }
 
-            if (!in_array($demande->statut, ['PUBLIEE', 'ATTRIBUEE'])) {
-                throw new DemandeTerminee();
+            if (! in_array($demande->statut, [StatutDemande::Publiee, StatutDemande::Attribuee], true)) {
+                throw new DemandeTerminee;
             }
 
             $ancienStatut = $demande->statut;
-            $demande->statut = 'ANNULEE';
+            $demande->statut = StatutDemande::Annulee;
             $demande->date_modification = now();
             $demande->date_cloture = now();
             $demande->motif_annulation = $motif;
             $demande->save();
 
-            // Écrire la trace
             TransitionDemandeOffre::create([
                 'demande_id' => $demande->id_demande,
                 'offre_id' => null,
-                'ancien_statut' => $ancienStatut,
-                'nouveau_statut' => 'ANNULEE',
+                'ancien_statut' => $ancienStatut->value,
+                'nouveau_statut' => StatutDemande::Annulee->value,
                 'acteur_id' => $demandeurId,
                 'acteur_type' => 'CLIENT',
                 'motif_code' => 'ANNULATION_CLIENT',

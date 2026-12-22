@@ -46,7 +46,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Authentication → 401
         $exceptions->render(function (AuthenticationException $e, Request $request) {
             if ($request->is('api/*')) {
-                return response()->json(['error' => 'Unauthenticated'], 401);
+                return response()->json([
+                    'error' => 'Unauthenticated',
+                    'message' => 'Unauthenticated.',
+                ], 401);
             }
         });
 
@@ -113,7 +116,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 };
 
                 return response()->json(
-                    ['error' => $message],
+                    ['error' => $message, 'message' => $message],
                     $e->getStatusCode(),
                     $e->getHeaders(),
                 );

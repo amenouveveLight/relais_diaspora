@@ -2,8 +2,6 @@
 
 use App\Modules\Identity\Domain\Role;
 use App\Modules\Identity\Infrastructure\Models\Utilisateur;
-use App\Modules\Requests\Domain\StatutDemande;
-use App\Modules\Requests\Domain\StatutOffre;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 
@@ -15,7 +13,7 @@ afterEach(function () {
     DB::table('transitions_demandes_offres')->truncate();
 });
 
-function creerDemandePourAnnulerPourAnnuler(array $surcharge = []): int
+function creerDemandePourAnnuler(array $surcharge = []): int
 {
     return DB::table('demandes')->insertGetId(array_merge([
         'demandeur_id' => Utilisateur::factory()->role(Role::Client)->create()->id_utilisateur,
@@ -85,7 +83,7 @@ it('permet au client d\'annuler sa demande ATTRIBUEE', function () {
     ]);
     Sanctum::actingAs($client);
     $demandeId = creerDemandePourAnnuler(['demandeur_id' => $client->id_utilisateur, 'statut' => 'ATTRIBUEE']);
-    creerOffre($demandeId, $intervenant->id_utilisateur, 'RETENUE');
+    creerOffrePourAnnuler($demandeId, $intervenant->id_utilisateur, 'RETENUE');
 
     $response = $this->postJson("/api/v1/demandes/{$demandeId}/annuler", [
         'motif' => 'Motif d\'annulation',
