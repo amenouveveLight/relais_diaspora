@@ -59,9 +59,6 @@ it('permet au responsable de consulter les détections, restrictions, statistiqu
 });
 
 it('interdit les routes back-office de modération à un client ou intervenant', function (string $role) {
-    // SKIP temporaire : besoin de verification des routes back-office
-    $this->markTestSkipped('Test temporairement désactivé');
-
     Sanctum::actingAs(Utilisateur::factory()->role(Role::from($role))->create());
 
     $this->getJson('/api/v1/moderation/detections')->assertForbidden();

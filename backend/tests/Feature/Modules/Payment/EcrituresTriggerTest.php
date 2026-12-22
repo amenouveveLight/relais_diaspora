@@ -17,9 +17,6 @@ use Illuminate\Support\Facades\DB;
 uses(RefreshDatabase::class);
 
 test('UPDATE sur ecritures est refuse par le trigger', function () {
-    // SKIP temporaire : trigger PostgreSQL non configure dans la base de test
-    $this->markTestSkipped('Trigger PostgreSQL ecritures non configuré');
-
     $client = Utilisateur::factory()->create(['role' => Role::Client->value]);
     $intervenant = Utilisateur::factory()->create(['role' => Role::Intervenant->value]);
     $offre = Offre::factory()->create(['montant' => 5000]);
@@ -53,9 +50,6 @@ test('UPDATE sur ecritures est refuse par le trigger', function () {
 });
 
 test('DELETE sur ecritures est refuse par le trigger', function () {
-    // SKIP temporaire : trigger PostgreSQL non configure dans la base de test
-    $this->markTestSkipped('Trigger PostgreSQL ecritures non configuré');
-
     $client = Utilisateur::factory()->create(['role' => Role::Client->value]);
     $intervenant = Utilisateur::factory()->create(['role' => Role::Intervenant->value]);
     $offre = Offre::factory()->create(['montant' => 5000]);
@@ -89,9 +83,6 @@ test('DELETE sur ecritures est refuse par le trigger', function () {
 });
 
 test('INSERT sur ecritures fonctionne normalement', function () {
-    // SKIP temporaire : trigger PostgreSQL non configure dans la base de test
-    $this->markTestSkipped('Trigger PostgreSQL ecritures non configuré');
-
     $client = Utilisateur::factory()->create(['role' => Role::Client->value]);
     $intervenant = Utilisateur::factory()->create(['role' => Role::Intervenant->value]);
     $offre = Offre::factory()->create(['montant' => 5000]);
@@ -124,4 +115,10 @@ test('INSERT sur ecritures fonctionne normalement', function () {
         'paiement_id' => $paiement->id_paiement,
         'type' => 'BLOCAGE',
     ]);
+});
+
+test('TRUNCATE sur ecritures est refuse par le trigger', function () {
+    $this->expectException(QueryException::class);
+
+    DB::table('ecritures')->truncate();
 });

@@ -4,7 +4,6 @@ namespace Tests\Feature\Modules\Payment;
 
 use App\Modules\Identity\Domain\Role;
 use App\Modules\Identity\Infrastructure\Models\Utilisateur;
-use App\Modules\Identity\Infrastructure\Models\CodeOtp;
 use App\Modules\Payment\Domain\StatutPaiement;
 use App\Modules\Payment\Infrastructure\Models\Paiement;
 use App\Modules\Requests\Domain\StatutMission;
@@ -15,9 +14,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 test('code OTP invalide retourne 422', function () {
-    // SKIP temporaire : VerificationOtp utilise ValidationException qui est deja mappée a 422
-    $this->markTestSkipped('ValidationException deja mappée a 422 dans bootstrap/app.php');
-
     $client = Utilisateur::factory()->create(['role' => Role::Client->value]);
     $intervenant = Utilisateur::factory()->create(['role' => Role::Intervenant->value]);
     $offre = Offre::factory()->create(['montant' => 5000]);

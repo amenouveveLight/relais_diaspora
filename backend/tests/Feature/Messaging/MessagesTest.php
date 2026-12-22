@@ -77,9 +77,6 @@ it('modère et journalise les messages du chat réservé aux participants', func
 });
 
 it('restreint le compte après le seuil de récidive configurable', function () {
-    // SKIP temporaire : besoin de configuration de recidive
-    $this->markTestSkipped('Test temporairement désactivé');
-
     config(['moderation.recidive.seuil' => 3, 'moderation.recidive.fenetre_jours' => 7]);
     $client = Utilisateur::factory()->role(Role::Client)->create();
     $intervenant = Utilisateur::factory()->role(Role::Intervenant)->create();
@@ -104,9 +101,6 @@ it('restreint le compte après le seuil de récidive configurable', function () 
 });
 
 it('masque la conversation à un utilisateur qui ne participe pas à la demande', function () {
-    // SKIP temporaire : besoin de verification d'autorisation de conversation
-    $this->markTestSkipped('Test temporairement désactivé');
-
     $client = Utilisateur::factory()->role(Role::Client)->create();
     $intervenant = Utilisateur::factory()->role(Role::Intervenant)->create();
     $autre = Utilisateur::factory()->role(Role::Client)->create();
