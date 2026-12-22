@@ -2,8 +2,6 @@
 
 use App\Modules\Identity\Domain\Role;
 use App\Modules\Identity\Infrastructure\Models\Utilisateur;
-use App\Modules\Requests\Domain\StatutDemande;
-use App\Modules\Requests\Domain\StatutOffre;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 
@@ -49,14 +47,15 @@ function intervenantValidePourRetirerOffrePourRetirerOffre(): Utilisateur
         'valide_par' => Utilisateur::factory()->role(Role::Responsable)->create()->id_utilisateur,
         'valide_le' => now(),
     ]);
+
     return $intervenant;
 }
 
 it('permet à l\'intervenant de retirer son offre EN_ATTENTE', function () {
-    $intervenant = intervenantValidePourRetirerOffre();
+    $intervenant = intervenantValidePourRetirerOffrePourRetirerOffre();
     Sanctum::actingAs($intervenant);
-    $demandeId = creerDemandePourRetirerOffre();
-    $offreId = creerOffre($demandeId, $intervenant->id_utilisateur, 'EN_ATTENTE');
+    $demandeId = creerDemandePourRetirerOffrePourRetirerOffre();
+    $offreId = creerOffrePourRetirerOffre($demandeId, $intervenant->id_utilisateur, 'EN_ATTENTE');
 
     $response = $this->postJson("/api/v1/offres/{$offreId}/retirer", [
         'motif' => 'Motif de retrait',
@@ -81,10 +80,10 @@ it('permet à l\'intervenant de retirer son offre EN_ATTENTE', function () {
 
 it('permet à l\'intervenant de retirer son offre RETENUE', function () {
     $client = Utilisateur::factory()->role(Role::Client)->create();
-    $intervenant = intervenantValidePourRetirerOffre();
+    $intervenant = intervenantValidePourRetirerOffrePourRetirerOffre();
     Sanctum::actingAs($intervenant);
-    $demandeId = creerDemandePourRetirerOffre(['demandeur_id' => $client->id_utilisateur, 'statut' => 'ATTRIBUEE']);
-    $offreId = creerOffre($demandeId, $intervenant->id_utilisateur, 'RETENUE');
+    $demandeId = creerDemandePourRetirerOffrePourRetirerOffre(['demandeur_id' => $client->id_utilisateur, 'statut' => 'ATTRIBUEE']);
+    $offreId = creerOffrePourRetirerOffre($demandeId, $intervenant->id_utilisateur, 'RETENUE');
 
     $response = $this->postJson("/api/v1/offres/{$offreId}/retirer", [
         'motif' => 'Motif de retrait',
@@ -96,10 +95,10 @@ it('permet à l\'intervenant de retirer son offre RETENUE', function () {
 });
 
 it('refuse le retrait d\'une offre RETIREE', function () {
-    $intervenant = intervenantValidePourRetirerOffre();
+    $intervenant = intervenantValidePourRetirerOffrePourRetirerOffre();
     Sanctum::actingAs($intervenant);
-    $demandeId = creerDemandePourRetirerOffre();
-    $offreId = creerOffre($demandeId, $intervenant->id_utilisateur, 'RETIREE');
+    $demandeId = creerDemandePourRetirerOffrePourRetirerOffre();
+    $offreId = creerOffrePourRetirerOffre($demandeId, $intervenant->id_utilisateur, 'RETIREE');
 
     $response = $this->postJson("/api/v1/offres/{$offreId}/retirer", [
         'motif' => 'Motif de retrait',
@@ -110,10 +109,10 @@ it('refuse le retrait d\'une offre RETIREE', function () {
 });
 
 it('refuse le retrait d\'une offre REFUSEE', function () {
-    $intervenant = intervenantValidePourRetirerOffre();
+    $intervenant = intervenantValidePourRetirerOffrePourRetirerOffre();
     Sanctum::actingAs($intervenant);
-    $demandeId = creerDemandePourRetirerOffre();
-    $offreId = creerOffre($demandeId, $intervenant->id_utilisateur, 'REFUSEE');
+    $demandeId = creerDemandePourRetirerOffrePourRetirerOffre();
+    $offreId = creerOffrePourRetirerOffre($demandeId, $intervenant->id_utilisateur, 'REFUSEE');
 
     $response = $this->postJson("/api/v1/offres/{$offreId}/retirer", [
         'motif' => 'Motif de retrait',
@@ -123,11 +122,11 @@ it('refuse le retrait d\'une offre REFUSEE', function () {
 });
 
 it('refuse le retrait d\'une offre d\'un autre intervenant', function () {
-    $intervenant1 = intervenantValidePourRetirerOffre();
-    $intervenant2 = intervenantValidePourRetirerOffre();
+    $intervenant1 = intervenantValidePourRetirerOffrePourRetirerOffre();
+    $intervenant2 = intervenantValidePourRetirerOffrePourRetirerOffre();
     Sanctum::actingAs($intervenant2);
-    $demandeId = creerDemandePourRetirerOffre();
-    $offreId = creerOffre($demandeId, $intervenant1->id_utilisateur, 'EN_ATTENTE');
+    $demandeId = creerDemandePourRetirerOffrePourRetirerOffre();
+    $offreId = creerOffrePourRetirerOffre($demandeId, $intervenant1->id_utilisateur, 'EN_ATTENTE');
 
     $response = $this->postJson("/api/v1/offres/{$offreId}/retirer", [
         'motif' => 'Motif de retrait',
@@ -137,8 +136,12 @@ it('refuse le retrait d\'une offre d\'un autre intervenant', function () {
 });
 
 it('refuse le retrait sans authentification', function () {
-    $demandeId = creerDemandePourRetirerOffre();
-    $offreId = creerOffre($demandeId, Utilisateur::factory()->role(Role::Intervenant)->create()->id_utilisateur, 'EN_ATTENTE');
+    $demandeId = creerDemandePourRetirerOffrePourRetirerOffre();
+    $offreId = creerOffrePourRetirerOffre(
+        $demandeId,
+        Utilisateur::factory()->role(Role::Intervenant)->create()->id_utilisateur,
+        'EN_ATTENTE',
+    );
 
     $response = $this->postJson("/api/v1/offres/{$offreId}/retirer", [
         'motif' => 'Motif de retrait',
@@ -150,8 +153,8 @@ it('refuse le retrait sans authentification', function () {
 it('refuse le retrait avec un mauvais rôle', function () {
     $client = Utilisateur::factory()->role(Role::Client)->create();
     Sanctum::actingAs($client);
-    $demandeId = creerDemandePourRetirerOffre();
-    $offreId = creerOffre($demandeId, $client->id_utilisateur, 'EN_ATTENTE');
+    $demandeId = creerDemandePourRetirerOffrePourRetirerOffre();
+    $offreId = creerOffrePourRetirerOffre($demandeId, $client->id_utilisateur, 'EN_ATTENTE');
 
     $response = $this->postJson("/api/v1/offres/{$offreId}/retirer", [
         'motif' => 'Motif de retrait',

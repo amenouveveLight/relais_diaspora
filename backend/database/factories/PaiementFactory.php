@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Modules\Payment\Infrastructure\Database\Factories;
+namespace Database\Factories;
 
-use App\Modules\Identity\Infrastructure\Models\Utilisateur;
 use App\Modules\Payment\Domain\StatutPaiement;
 use App\Modules\Payment\Infrastructure\Models\Paiement;
 use App\Modules\Requests\Infrastructure\Models\Mission;
@@ -15,8 +14,10 @@ final class PaiementFactory extends Factory
     public function definition(): array
     {
         return [
-            'mission_id' => Mission::factory(),
-            'client_id' => Utilisateur::factory(),
+            'mission_id' => Mission::factory()->avecOffre(),
+            'client_id' => fn (array $attributes): int => (int) Mission::query()
+                ->whereKey($attributes['mission_id'])
+                ->value('client_id'),
             'statut' => StatutPaiement::Initie,
             'montant_fcfa' => fake()->numberBetween(5000, 50000),
             'cle_idempotence' => fake()->uuid(),

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Identity\Application\Connecter;
 use App\Modules\Identity\Application\Inscrire;
 use App\Modules\Identity\Application\VerifierOtp;
+use App\Modules\Identity\Domain\FinaliteOtp;
 use App\Modules\Identity\Domain\Role;
 use App\Modules\Identity\Domain\TypeIntervenant;
 use App\Modules\Identity\Http\Requests\ConnexionRequest;
@@ -58,7 +59,7 @@ class AuthController extends Controller
         }
 
         // Vérifier l'OTP avec l'ID utilisateur et la finalité CONNEXION
-        $verifierOtp->executer($utilisateur->id_utilisateur, $code, 'CONNEXION');
+        $verifierOtp->executer($utilisateur->id_utilisateur, $code, FinaliteOtp::Inscription);
 
         // Générer le token
         $token = $utilisateur->createToken('web')->plainTextToken;

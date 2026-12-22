@@ -7,9 +7,8 @@ use App\Modules\Payment\Domain\StatutPaiement;
 use App\Modules\Payment\Domain\TransitionPaiementInterdite;
 use App\Modules\Payment\Domain\UtilisateurNonAutoriseException;
 use App\Modules\Payment\Infrastructure\Models\Paiement;
+use App\Modules\Requests\Domain\LecteurMission;
 use App\Modules\Requests\Domain\StatutMission;
-use App\Modules\Requests\Infrastructure\Models\Mission;
-use App\Modules\Requests\Infrastructure\Models\Offre;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +16,7 @@ final class InitierPaiement
 {
     public function __construct(
         private readonly PspClient $pspClient,
+        private readonly LecteurMission $lecteurMission,
     ) {}
 
     /**
@@ -26,9 +26,13 @@ final class InitierPaiement
     public function executer(int $missionId, int $clientId, string $cleIdempotence): Paiement
     {
         return DB::transaction(function () use ($missionId, $clientId, $cleIdempotence): Paiement {
-            $mission = Mission::whereKey($missionId)->lockForUpdate()->firstOrFail();
+            $mission = $this->lecteurMission->lire($missionId, verrouiller: true);
 
-            if ((int) $mission->client_id !== $clientId) {
+            if ($mission === null) {
+                throw new ModelNotFoundException;
+            }
+
+            if ($mission->clientId !== $clientId) {
                 throw new UtilisateurNonAutoriseException('Cette mission ne vous appartient pas');
             }
 
@@ -42,9 +46,7 @@ final class InitierPaiement
                 return $paiementExistant;
             }
 
-            // Obtenir le montant depuis l'offre retenue
-            $offre = Offre::whereKey($mission->offre_id)->firstOrFail();
-            $montant = $offre->montant;
+            $montant = $mission->montantOffre;
 
             // Créer le paiement
             $paiement = Paiement::query()->create([

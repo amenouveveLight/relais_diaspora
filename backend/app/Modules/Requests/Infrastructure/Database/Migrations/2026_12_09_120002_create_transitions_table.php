@@ -26,14 +26,14 @@ return new class extends Migration
         });
 
         // CHECK : exactement une des deux clés étrangères non nulle
-        DB::statement("
+        DB::statement('
             ALTER TABLE transitions_demandes_offres
             ADD CONSTRAINT transitions_fk_check
             CHECK (
                 (demande_id IS NOT NULL AND offre_id IS NULL) OR
                 (demande_id IS NULL AND offre_id IS NOT NULL)
             )
-        ");
+        ');
 
         // CHECK : acteur_type = 'SYSTEME' si et seulement si acteur_id est nul
         DB::statement("
@@ -73,11 +73,11 @@ return new class extends Migration
             $$ LANGUAGE plpgsql;
         ");
 
-        DB::unprepared("
+        DB::unprepared('
             CREATE TRIGGER transitions_delete_trigger
             BEFORE DELETE ON transitions_demandes_offres
             FOR EACH ROW EXECUTE FUNCTION transitions_prevent_delete();
-        ");
+        ');
 
         // Déclencheur PostgreSQL : refuse UPDATE
         DB::unprepared("
@@ -89,19 +89,19 @@ return new class extends Migration
             $$ LANGUAGE plpgsql;
         ");
 
-        DB::unprepared("
+        DB::unprepared('
             CREATE TRIGGER transitions_update_trigger
             BEFORE UPDATE ON transitions_demandes_offres
             FOR EACH ROW EXECUTE FUNCTION transitions_prevent_update();
-        ");
+        ');
     }
 
     public function down(): void
     {
-        DB::unprepared("DROP TRIGGER IF EXISTS transitions_delete_trigger ON transitions_demandes_offres");
-        DB::unprepared("DROP TRIGGER IF EXISTS transitions_update_trigger ON transitions_demandes_offres");
-        DB::unprepared("DROP FUNCTION IF EXISTS transitions_prevent_delete()");
-        DB::unprepared("DROP FUNCTION IF EXISTS transitions_prevent_update()");
+        DB::unprepared('DROP TRIGGER IF EXISTS transitions_delete_trigger ON transitions_demandes_offres');
+        DB::unprepared('DROP TRIGGER IF EXISTS transitions_update_trigger ON transitions_demandes_offres');
+        DB::unprepared('DROP FUNCTION IF EXISTS transitions_prevent_delete()');
+        DB::unprepared('DROP FUNCTION IF EXISTS transitions_prevent_update()');
 
         Schema::dropIfExists('transitions_demandes_offres');
     }

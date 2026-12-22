@@ -2,8 +2,6 @@
 
 use App\Modules\Identity\Domain\Role;
 use App\Modules\Identity\Infrastructure\Models\Utilisateur;
-use App\Modules\Requests\Domain\StatutDemande;
-use App\Modules\Requests\Domain\StatutOffre;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 
@@ -41,18 +39,19 @@ function intervenantValidePourAdressePrecisePourAdressePrecise(): Utilisateur
         'valide_par' => Utilisateur::factory()->role(Role::Responsable)->create()->id_utilisateur,
         'valide_le' => now(),
     ]);
+
     return $intervenant;
 }
 
 it('l\'intervenant retenu perd l\'accès à l\'adresse précise après retrait de son offre', function () {
     $client = Utilisateur::factory()->role(Role::Client)->create();
-    $intervenant = intervenantValidePourAdressePrecise();
-    $demandeId = creerDemandePourAdressePrecise([
+    $intervenant = intervenantValidePourAdressePrecisePourAdressePrecise();
+    $demandeId = creerDemandePourAdressePrecisePourAdressePrecise([
         'demandeur_id' => $client->id_utilisateur,
         'statut' => 'ATTRIBUEE',
         'adresse_precise' => 'Adresse secrète',
     ]);
-    $offreId = creerOffrePourAdressePrecise($demandeId, $intervenant->id_utilisateur, 'RETENUE');
+    $offreId = creerOffrePourAdressePrecisePourAdressePrecise($demandeId, $intervenant->id_utilisateur, 'RETENUE');
 
     // Avant retrait : l'intervenant voit l'adresse
     Sanctum::actingAs($intervenant);
@@ -78,7 +77,7 @@ it('l\'intervenant retenu perd l\'accès à l\'adresse précise après retrait d
 it('le client conserve l\'accès à l\'adresse précise après annulation de sa demande', function () {
     $client = Utilisateur::factory()->role(Role::Client)->create();
     Sanctum::actingAs($client);
-    $demandeId = creerDemandePourAdressePrecise([
+    $demandeId = creerDemandePourAdressePrecisePourAdressePrecise([
         'demandeur_id' => $client->id_utilisateur,
         'statut' => 'PUBLIEE',
         'adresse_precise' => 'Adresse secrète',
@@ -106,15 +105,15 @@ it('le client conserve l\'accès à l\'adresse précise après annulation de sa 
 
 it('un intervenant non retenu ne voit jamais l\'adresse précise', function () {
     $client = Utilisateur::factory()->role(Role::Client)->create();
-    $intervenant1 = intervenantValidePourAdressePrecise();
-    $intervenant2 = intervenantValidePourAdressePrecise();
-    $demandeId = creerDemandePourAdressePrecise([
+    $intervenant1 = intervenantValidePourAdressePrecisePourAdressePrecise();
+    $intervenant2 = intervenantValidePourAdressePrecisePourAdressePrecise();
+    $demandeId = creerDemandePourAdressePrecisePourAdressePrecise([
         'demandeur_id' => $client->id_utilisateur,
         'statut' => 'ATTRIBUEE',
         'adresse_precise' => 'Adresse secrète',
     ]);
-    creerOffrePourAdressePrecise($demandeId, $intervenant1->id_utilisateur, 'RETENUE');
-    creerOffrePourAdressePrecise($demandeId, $intervenant2->id_utilisateur, 'REFUSEE');
+    creerOffrePourAdressePrecisePourAdressePrecise($demandeId, $intervenant1->id_utilisateur, 'RETENUE');
+    creerOffrePourAdressePrecisePourAdressePrecise($demandeId, $intervenant2->id_utilisateur, 'REFUSEE');
 
     Sanctum::actingAs($intervenant2);
     $response = $this->getJson("/api/v1/demandes/{$demandeId}");

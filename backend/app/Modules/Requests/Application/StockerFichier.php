@@ -12,9 +12,15 @@ final class StockerFichier
 
     public function executer(UploadedFile $fichier): array
     {
-        $image = $this->reencoderImage($fichier);
+        $extension = match ($fichier->getMimeType()) {
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            default => throw new \RuntimeException('Format non supporté.'),
+        };
+        $image = $this->reencoderImage($fichier, $extension);
         $empreinte = hash('sha256', $image);
-        $nomStockage = $this->genererNomStockage($fichier->getClientOriginalExtension());
+        $nomStockage = $this->genererNomStockage($extension);
 
         Storage::disk(self::DISK_PRIVATE)->put($nomStockage, $image);
 
@@ -26,7 +32,7 @@ final class StockerFichier
         ];
     }
 
-    private function reencoderImage(UploadedFile $fichier): string
+    private function reencoderImage(UploadedFile $fichier, string $extension): string
     {
         $contenu = $fichier->get();
         $image = imagecreatefromstring($contenu);
@@ -36,8 +42,6 @@ final class StockerFichier
         }
 
         ob_start();
-        $extension = strtolower($fichier->getClientOriginalExtension());
-
         match ($extension) {
             'jpg', 'jpeg' => imagejpeg($image, null, 90),
             'png' => imagepng($image, null, 9),

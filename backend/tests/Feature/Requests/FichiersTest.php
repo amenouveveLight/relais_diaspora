@@ -4,6 +4,7 @@ use App\Modules\Identity\Domain\Role;
 use App\Modules\Identity\Infrastructure\Models\Utilisateur;
 use App\Modules\Requests\Domain\StatutMission;
 use App\Modules\Requests\Domain\UsageFichier;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
@@ -46,7 +47,7 @@ function missionPourFichiers(): array
     return compact('client', 'intervenant', 'profilId', 'missionId', 'offreId');
 }
 
-function imageTest(int $tailleKo = 10): \Illuminate\Http\UploadedFile
+function imageTest(int $tailleKo = 10): UploadedFile
 {
     $chemin = tempnam(sys_get_temp_dir(), 'test_');
     $image = imagecreatetruecolor(100, 100);
@@ -57,10 +58,11 @@ function imageTest(int $tailleKo = 10): \Illuminate\Http\UploadedFile
     if ($tailleKo > 10) {
         $contenu = file_get_contents($chemin);
         $contenu = str_repeat($contenu, ceil($tailleKo / 10));
+        $contenu = str_pad($contenu, $tailleKo * 1024, "\0");
         file_put_contents($chemin, $contenu);
     }
 
-    return new \Illuminate\Http\UploadedFile(
+    return new UploadedFile(
         $chemin,
         'test.jpg',
         'image/jpeg',
@@ -152,7 +154,7 @@ it('refuse un fichier non-image (422)', function () {
 
     $chemin = tempnam(sys_get_temp_dir(), 'test_');
     file_put_contents($chemin, 'Ceci n\'est pas une image');
-    $fichier = new \Illuminate\Http\UploadedFile(
+    $fichier = new UploadedFile(
         $chemin,
         'test.txt',
         'text/plain',
@@ -196,7 +198,7 @@ it('refuse un fichier avec faux type MIME (422)', function () {
 
     $chemin = tempnam(sys_get_temp_dir(), 'test_');
     file_put_contents($chemin, 'Ceci n\'est pas une image');
-    $fichier = new \Illuminate\Http\UploadedFile(
+    $fichier = new UploadedFile(
         $chemin,
         'test.jpg',
         'image/jpeg',
@@ -231,7 +233,10 @@ it('supprime les métadonnées EXIF du fichier stocké', function () {
     $contenu = Storage::disk('private')->get($nomStockage);
 
     $exif = @exif_read_data('data://image/jpeg;base64,'.base64_encode($contenu));
-    expect($exif)->toBeFalseOr([])
+    $sectionsSensibles = is_array($exif)
+        ? array_intersect(['EXIF', 'GPS', 'IFD0', 'THUMBNAIL'], array_keys($exif))
+        : [];
+    expect($sectionsSensibles)->toBe([])
         ->and(@exif_read_data('data://image/jpeg;base64,'.base64_encode($contenu), 'GPS'))->toBeFalse();
 });
 
@@ -314,7 +319,7 @@ it('rejette un nom de fichier piégé avec ../', function () {
     imagejpeg($image, $chemin, 90);
     imagedestroy($image);
 
-    $fichier = new \Illuminate\Http\UploadedFile(
+    $fichier = new UploadedFile(
         $chemin,
         '../../../etc/passwd',
         'image/jpeg',

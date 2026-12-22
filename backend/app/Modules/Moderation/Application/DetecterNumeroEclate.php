@@ -54,7 +54,7 @@ final class DetecterNumeroEclate
 
         preg_match_all('/\b\d{1,4}\b/', $texteSansLegitimes, $matches);
 
-        return $matches[0] ?? [];
+        return $matches[0];
     }
 
     private function recupererChiffresPrecedents(string $cle): array

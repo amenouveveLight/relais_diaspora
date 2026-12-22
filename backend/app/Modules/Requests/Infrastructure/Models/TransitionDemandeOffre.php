@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 class TransitionDemandeOffre extends Model
 {
     protected $table = 'transitions_demandes_offres';
+
     protected $primaryKey = 'id_transition';
+
     public $timestamps = false;
 
     protected $fillable = [

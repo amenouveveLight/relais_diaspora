@@ -2,13 +2,11 @@
 
 namespace App\Modules\Payment\Infrastructure\Models;
 
-use App\Modules\Identity\Infrastructure\Models\Utilisateur;
 use App\Modules\Payment\Domain\StatutPaiement;
-use App\Modules\Requests\Infrastructure\Models\Mission;
+use Database\Factories\PaiementFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
@@ -66,16 +64,6 @@ final class Paiement extends Model
         );
     }
 
-    public function mission(): BelongsTo
-    {
-        return $this->belongsTo(Mission::class, 'mission_id');
-    }
-
-    public function client(): BelongsTo
-    {
-        return $this->belongsTo(Utilisateur::class, 'client_id');
-    }
-
     public function confirmations(): HasMany
     {
         return $this->hasMany(ConfirmationPaiement::class, 'paiement_id');
@@ -91,8 +79,8 @@ final class Paiement extends Model
         return $this->hasMany(Litige::class, 'paiement_id');
     }
 
-    protected static function newFactory(): \App\Modules\Payment\Infrastructure\Database\Factories\PaiementFactory
+    protected static function newFactory(): PaiementFactory
     {
-        return \App\Modules\Payment\Infrastructure\Database\Factories\PaiementFactory::new();
+        return PaiementFactory::new();
     }
 }

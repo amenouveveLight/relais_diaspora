@@ -4,6 +4,7 @@ namespace App\Modules\Requests\Infrastructure\Models;
 
 use App\Modules\Requests\Domain\StatutDemande;
 use App\Modules\Requests\Domain\TypeDemande;
+use Database\Factories\DemandeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,6 +24,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $adresse_precise
  * @property StatutDemande $statut
  * @property Carbon $date_creation
+ * @property Carbon|null $date_modification
+ * @property Carbon|null $date_cloture
+ * @property string|null $motif_annulation
  */
 class Demande extends Model
 {
@@ -54,6 +58,8 @@ class Demande extends Model
             'delai_souhaite' => 'date',
             'details' => 'array',
             'date_creation' => 'datetime',
+            'date_modification' => 'datetime',
+            'date_cloture' => 'datetime',
         ];
     }
 
@@ -69,8 +75,8 @@ class Demande extends Model
         return $this->hasOne(Mission::class, 'demande_id', 'id_demande');
     }
 
-    protected static function newFactory(): \Database\Factories\DemandeFactory
+    protected static function newFactory(): DemandeFactory
     {
-        return \Database\Factories\DemandeFactory::new();
+        return DemandeFactory::new();
     }
 }

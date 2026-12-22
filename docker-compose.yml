@@ -4,6 +4,7 @@ services:
       context: ./docker/php
     volumes:
       - ./backend:/var/www/html
+      - ./docs:/var/www/docs:ro
       - vendor:/var/www/html/vendor
       - storage:/var/www/html/storage/app
     env_file:

@@ -13,6 +13,7 @@ use App\Modules\Requests\Domain\DescriptionContientContact;
 use App\Modules\Requests\Domain\IntervenantNonValide;
 use App\Modules\Requests\Domain\MontantAuDessusDuBudget;
 use App\Modules\Requests\Domain\OffreDejaDeposee;
+use App\Modules\Requests\Domain\OffreDUnAutre;
 use App\Modules\Requests\Domain\OffreIndisponible;
 use App\Modules\Requests\Domain\OffreSurSaDemande;
 use App\Modules\Requests\Domain\OffreTerminee;
@@ -87,11 +88,8 @@ class OffreController extends Controller
             );
 
             return (new OffreResource($offre))->response();
-        } catch (\Exception $e) {
-            if ($e->getMessage() === 'Cette offre ne vous appartient pas.') {
-                return response()->json(['message' => $e->getMessage()], 403);
-            }
-            throw $e;
+        } catch (OffreDUnAutre $e) {
+            return response()->json(['message' => $e->getMessage()], 403);
         } catch (OffreTerminee) {
             return response()->json(['message' => 'Cette offre ne peut plus être retirée'], 409);
         }

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Payment\Infrastructure\Models;
 
+use App\Modules\Payment\Infrastructure\Database\Factories\EcritureFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -46,8 +47,8 @@ final class Ecriture extends Model
         return $this->belongsTo(Paiement::class, 'paiement_id');
     }
 
-    protected static function newFactory(): \App\Modules\Payment\Infrastructure\Database\Factories\EcritureFactory
+    protected static function newFactory(): EcritureFactory
     {
-        return \App\Modules\Payment\Infrastructure\Database\Factories\EcritureFactory::new();
+        return EcritureFactory::new();
     }
 }

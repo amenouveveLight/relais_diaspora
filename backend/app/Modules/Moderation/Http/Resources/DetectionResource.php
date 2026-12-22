@@ -27,7 +27,7 @@ class DetectionResource extends JsonResource
             'texte_normalise' => $this->texte_normalise,
             'detections' => $this->detections,
             'decision' => $this->decision,
-            'date_detection' => $this->date_detection?->toIso8601String(),
+            'date_detection' => $this->date_detection->toIso8601String(),
         ];
     }
 }

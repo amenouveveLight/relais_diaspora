@@ -3,8 +3,10 @@
 namespace App\Modules\Requests\Infrastructure\Models;
 
 use App\Modules\Requests\Domain\StatutOffre;
+use Database\Factories\OffreFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
@@ -17,6 +19,9 @@ use Illuminate\Support\Carbon;
  * @property int $delai_jours
  * @property StatutOffre $statut
  * @property Carbon $date_creation
+ * @property Carbon|null $date_modification
+ * @property Carbon|null $date_cloture
+ * @property string|null $motif_retrait
  */
 class Offre extends Model
 {
@@ -40,7 +45,15 @@ class Offre extends Model
             'montant' => 'integer',
             'delai_jours' => 'integer',
             'date_creation' => 'datetime',
+            'date_modification' => 'datetime',
+            'date_cloture' => 'datetime',
         ];
+    }
+
+    /** @return BelongsTo<Demande, $this> */
+    public function demande(): BelongsTo
+    {
+        return $this->belongsTo(Demande::class, 'demande_id', 'id_demande');
     }
 
     /** @return HasOne<Mission, $this> */
@@ -49,8 +62,8 @@ class Offre extends Model
         return $this->hasOne(Mission::class, 'offre_id', 'id_offre');
     }
 
-    protected static function newFactory(): \Database\Factories\OffreFactory
+    protected static function newFactory(): OffreFactory
     {
-        return \Database\Factories\OffreFactory::new();
+        return OffreFactory::new();
     }
 }

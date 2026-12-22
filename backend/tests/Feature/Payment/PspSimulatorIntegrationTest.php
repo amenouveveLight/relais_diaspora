@@ -2,34 +2,33 @@
 
 namespace Tests\Feature\Payment;
 
-use App\Modules\Identity\Infrastructure\Models\Utilisateur;
-use App\Modules\Payment\Application\InitierPaiement;
 use App\Modules\Payment\Application\Ports\PspClient;
 use App\Modules\Payment\Domain\StatutPaiement;
-use App\Modules\Requests\Domain\StatutMission;
+use App\Modules\Payment\Infrastructure\Services\PspClientSimulator;
 use App\Modules\Requests\Infrastructure\Models\Mission;
-use Database\Factories\DemandeFactory;
-use Database\Factories\MissionFactory;
-use Database\Factories\OffreFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Tests\Helpers\PaymentTestHelper;
 use Tests\TestCase;
 
 final class PspSimulatorIntegrationTest extends TestCase
 {
+    use PaymentTestHelper;
     use RefreshDatabase;
-
-    private InitierPaiement $initierPaiement;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->initierPaiement = $this->app->make(InitierPaiement::class);
-
         // Configurer l'environnement pour utiliser le simulateur
         config(['services.psp_simulator.url' => 'http://psp-simulator:3000']);
         config(['services.psp_simulator.secret' => 'test-secret']);
+        $this->app->bind(PspClient::class, PspClientSimulator::class);
+    }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
     }
 
     public function test_scenario_succes_reference_prefix_success(): void
@@ -42,6 +41,7 @@ final class PspSimulatorIntegrationTest extends TestCase
             ], 200),
         ]);
 
+        /** @var Mission $mission */
         $mission = $this->creerMissionAvecPaiement('success');
 
         $this->assertEquals(StatutPaiement::AttenteFonds, $mission->paiement->statut);
@@ -58,6 +58,7 @@ final class PspSimulatorIntegrationTest extends TestCase
             ], 200),
         ]);
 
+        /** @var Mission $mission */
         $mission = $this->creerMissionAvecPaiement('fail');
 
         $this->assertEquals(StatutPaiement::AttenteFonds, $mission->paiement->statut);
@@ -74,6 +75,7 @@ final class PspSimulatorIntegrationTest extends TestCase
             ], 200),
         ]);
 
+        /** @var Mission $mission */
         $mission = $this->creerMissionAvecPaiement('delay');
 
         $this->assertEquals(StatutPaiement::AttenteFonds, $mission->paiement->statut);
@@ -90,6 +92,7 @@ final class PspSimulatorIntegrationTest extends TestCase
             ], 200),
         ]);
 
+        /** @var Mission $mission */
         $mission = $this->creerMissionAvecPaiement('reject');
 
         $this->assertEquals(StatutPaiement::AttenteFonds, $mission->paiement->statut);
@@ -98,12 +101,15 @@ final class PspSimulatorIntegrationTest extends TestCase
 
     public function test_simulateur_retourne_erreur_quand_configuration_manquante(): void
     {
+        // Supprimer la configuration pour simuler l'absence
         config(['services.psp_simulator.url' => null]);
+        config(['services.psp_simulator.secret' => null]);
 
+        // Recréer l'instance avec la nouvelle configuration
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('PSP simulator configuration is missing.');
 
-        $this->app->make(PspClient::class);
+        new PspClientSimulator;
     }
 
     public function test_simulateur_retourne_erreur_quand_http_echoue(): void
@@ -115,43 +121,6 @@ final class PspSimulatorIntegrationTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('PSP simulator payment initialization failed');
 
-        $this->creerMissionAvecPaiement('success');
-    }
-
-    private function creerMissionAvecPaiement(string $referencePrefix): Mission
-    {
-        $client = Utilisateur::factory()->create();
-        $intervenant = Utilisateur::factory()->create();
-
-        $demande = DemandeFactory::new()->create([
-            'demandeur_id' => $client->id_utilisateur,
-        ]);
-
-        $mission = MissionFactory::new()->create([
-            'demande_id' => $demande->id_demande,
-            'client_id' => $client->id_utilisateur,
-            'intervenant_id' => $intervenant->id_utilisateur,
-            'statut' => StatutMission::Attribuee,
-        ]);
-
-        $offre = OffreFactory::new()->create([
-            'demande_id' => $demande->id_demande,
-            'intervenant_id' => $intervenant->id_utilisateur,
-            'montant' => 15000,
-        ]);
-
-        $mission->offre_id = $offre->id_offre;
-        $mission->save();
-
-        $cleIdempotence = $referencePrefix.'-'.fake()->uuid();
-        $this->initierPaiement->executer(
-            $mission->id_mission,
-            $client->id_utilisateur,
-            $cleIdempotence
-        );
-
-        $mission->refresh();
-
-        return $mission;
+        $this->creerMissionAvecPaiement('http-fail');
     }
 }

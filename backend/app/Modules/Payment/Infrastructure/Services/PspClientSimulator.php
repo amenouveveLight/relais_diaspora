@@ -9,9 +9,9 @@ use RuntimeException;
 
 final class PspClientSimulator implements PspClient
 {
-    private readonly string $baseUrl;
+    private readonly ?string $baseUrl;
 
-    private readonly string $secret;
+    private readonly ?string $secret;
 
     public function __construct()
     {
@@ -29,7 +29,7 @@ final class PspClientSimulator implements PspClient
             'reference' => $reference,
             'amount' => $montant,
             'currency' => 'XOF',
-            'callback_url' => route('api.payment.webhook'),
+            'callback_url' => config('app.url').'/api/v1/webhooks/psp',
         ]);
 
         if ($response->failed()) {

@@ -19,9 +19,11 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string $pseudonyme
  * @property string $email
  * @property string $telephone
+ * @property string $mot_de_passe
  * @property Role $role
  * @property StatutUtilisateur $statut
  * @property Carbon $politique_acceptee_le
+ * @property Carbon|null $supprime_le
  */
 class Utilisateur extends Authenticatable
 {

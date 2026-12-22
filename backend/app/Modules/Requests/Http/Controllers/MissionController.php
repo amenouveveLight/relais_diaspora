@@ -4,7 +4,8 @@ namespace App\Modules\Requests\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Identity\Domain\Role;
-use App\Modules\Moderation\Application\AnalyserTexte;
+use App\Modules\Moderation\Domain\AnalyseurTexteModeration;
+use App\Modules\Moderation\Domain\DecisionModeration;
 use App\Modules\Requests\Application\AnnulerMission;
 use App\Modules\Requests\Application\ConfirmerMission;
 use App\Modules\Requests\Application\DemarrerMission;
@@ -54,7 +55,7 @@ final class MissionController extends Controller
         Request $request,
         int $mission,
         DeposerEtapeMission $deposer,
-        AnalyserTexte $analyser,
+        AnalyseurTexteModeration $analyser,
         StockerFichier $stocker,
     ): JsonResponse {
         $donnees = $request->validate([
@@ -63,13 +64,17 @@ final class MissionController extends Controller
             'fichiers.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp'],
         ]);
 
-        $resultatAnalyse = $analyser->executer($donnees['description']);
+        $utilisateurId = (int) $request->user()->getAuthIdentifier();
+        $resultatAnalyse = $analyser->executer(
+            $donnees['description'],
+            $utilisateurId,
+            'ETAPE',
+            $mission,
+        );
 
-        if ($resultatAnalyse->aContact()) {
+        if ($resultatAnalyse->decision !== DecisionModeration::Autoriser) {
             throw ValidationException::withMessages(['description' => ['La description contient des informations de contact non autorisées.']]);
         }
-
-        $utilisateurId = (int) $request->user()->getAuthIdentifier();
 
         try {
             $missionModel = $deposer->executer($mission, $utilisateurId, $donnees['description']);
@@ -106,7 +111,10 @@ final class MissionController extends Controller
             }
         }
 
-        return $this->missionResponse($missionModel->load('etapes'));
+        return $this->missionResponse(
+            $missionModel->load('etapes'),
+            $fichiers === [] ? 200 : 201,
+        );
     }
 
     public function mettreEnRoute(Request $request, int $mission, MettreEnRouteMission $mettreEnRoute): JsonResponse
@@ -209,7 +217,7 @@ final class MissionController extends Controller
         }
     }
 
-    private function missionResponse(Mission $mission): JsonResponse
+    private function missionResponse(Mission $mission, int $status = 200): JsonResponse
     {
         $mission->loadMissing(['etapes.fichiers']);
 
@@ -236,6 +244,6 @@ final class MissionController extends Controller
                     ])->all(),
                 ])->all(),
             ],
-        ]);
+        ], $status);
     }
 }

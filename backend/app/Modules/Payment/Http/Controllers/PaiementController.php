@@ -2,7 +2,7 @@
 
 namespace App\Modules\Payment\Http\Controllers;
 
-use App\Modules\Identity\Application\EmettreOtp;
+use App\Modules\Identity\Domain\EmetteurOtp;
 use App\Modules\Identity\Domain\FinaliteOtp;
 use App\Modules\Payment\Application\ConfirmerPaiementAvecOtp;
 use App\Modules\Payment\Application\InitierPaiement;
@@ -17,7 +17,7 @@ final class PaiementController
         private readonly InitierPaiement $initierPaiement,
         private readonly ConfirmerPaiementAvecOtp $confirmerPaiement,
         private readonly OuvrirLitige $ouvrirLitige,
-        private readonly EmettreOtp $emettreOtp,
+        private readonly EmetteurOtp $emettreOtp,
     ) {}
 
     public function initier(Request $request): JsonResponse
@@ -71,7 +71,7 @@ final class PaiementController
     {
         $user = Auth::user();
 
-        $this->emettreOtp->executer($user, FinaliteOtp::ConfirmationPaiement);
+        $this->emettreOtp->executer((int) $user->id_utilisateur, FinaliteOtp::ConfirmationPaiement);
 
         return response()->json(['message' => 'Code OTP envoyé']);
     }

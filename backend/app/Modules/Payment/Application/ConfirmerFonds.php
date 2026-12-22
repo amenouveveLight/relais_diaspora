@@ -2,12 +2,11 @@
 
 namespace App\Modules\Payment\Application;
 
+use App\Modules\Payment\Domain\FondsSequestres;
 use App\Modules\Payment\Domain\StatutPaiement;
 use App\Modules\Payment\Domain\TransitionPaiementInterdite;
 use App\Modules\Payment\Infrastructure\Models\Ecriture;
 use App\Modules\Payment\Infrastructure\Models\Paiement;
-use App\Modules\Requests\Domain\StatutMission;
-use App\Modules\Requests\Infrastructure\Models\Mission;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
@@ -36,11 +35,7 @@ final class ConfirmerFonds
                 'description' => 'Fonds bloqués lors de la confirmation',
             ]);
 
-            // Passer la mission en EN_COURS
-            $mission = Mission::whereKey($paiement->mission_id)->firstOrFail();
-            $mission->statut = StatutMission::EnCours;
-            $mission->date_debut = now();
-            $mission->save();
+            event(new FondsSequestres((int) $paiement->mission_id));
 
             return $paiement;
         });

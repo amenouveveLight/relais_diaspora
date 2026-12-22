@@ -3,17 +3,19 @@
 namespace App\Modules\Identity\Application;
 
 use App\Modules\Identity\Domain\EtatOtp;
+use App\Modules\Identity\Domain\FinaliteOtp;
 use App\Modules\Identity\Domain\RegleOtp;
 use App\Modules\Identity\Domain\StatutUtilisateur;
+use App\Modules\Identity\Domain\VerificateurOtp as VerificateurOtpContrat;
 use App\Modules\Identity\Infrastructure\Models\Utilisateur;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
-final class VerifierOtp
+final class VerifierOtp implements VerificateurOtpContrat
 {
-    public function executer(int $utilisateurId, string $code, string $finalite): void
+    public function executer(int $utilisateurId, string $code, FinaliteOtp $finalite): void
     {
         $valide = DB::transaction(function () use ($utilisateurId, $code, $finalite): bool {
             $utilisateur = Utilisateur::whereKey($utilisateurId)->first();
@@ -23,7 +25,7 @@ final class VerifierOtp
             }
 
             $otp = $utilisateur->codesOtp()
-                ->where('finalite', $finalite)
+                ->where('finalite', $finalite->value)
                 ->whereNull('utilise_le')
                 ->latest('id_otp')
                 ->lockForUpdate()
@@ -52,7 +54,7 @@ final class VerifierOtp
 
             // Réussite : on consomme ce code et tous les autres codes de cette finalité ouverts.
             $utilisateur->codesOtp()
-                ->where('finalite', $finalite)
+                ->where('finalite', $finalite->value)
                 ->whereNull('utilise_le')
                 ->update(['utilise_le' => now()]);
 

@@ -2,18 +2,20 @@
 
 namespace App\Modules\Payment\Application;
 
+use App\Modules\Payment\Domain\PaiementCloture;
 use App\Modules\Payment\Domain\StatutPaiement;
 use App\Modules\Payment\Domain\TransitionPaiementInterdite;
 use App\Modules\Payment\Infrastructure\Models\ConfirmationPaiement;
 use App\Modules\Payment\Infrastructure\Models\Ecriture;
 use App\Modules\Payment\Infrastructure\Models\Paiement;
-use App\Modules\Requests\Domain\StatutMission;
-use App\Modules\Requests\Infrastructure\Models\Mission;
+use App\Modules\Requests\Domain\LecteurMission;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
 final class ConfirmerPaiement
 {
+    public function __construct(private readonly LecteurMission $lecteurMission) {}
+
     /**
      * @throws ModelNotFoundException
      * @throws TransitionPaiementInterdite
@@ -29,11 +31,14 @@ final class ConfirmerPaiement
             }
 
             // Vérifier que l'utilisateur est le client ou l'intervenant de la mission
-            $mission = Mission::whereKey($paiement->mission_id)->firstOrFail();
-            if ($role === 'CLIENT' && (int) $mission->client_id !== $utilisateurId) {
+            $mission = $this->lecteurMission->lire((int) $paiement->mission_id, verrouiller: true);
+            if ($mission === null) {
+                throw new ModelNotFoundException;
+            }
+            if ($role === 'CLIENT' && $mission->clientId !== $utilisateurId) {
                 throw new \RuntimeException('Vous n\'êtes pas le client de cette mission');
             }
-            if ($role === 'INTERVENANT' && (int) $mission->intervenant_id !== $utilisateurId) {
+            if ($role === 'INTERVENANT' && $mission->intervenantId !== $utilisateurId) {
                 throw new \RuntimeException('Vous n\'êtes pas l\'intervenant de cette mission');
             }
 
@@ -76,11 +81,7 @@ final class ConfirmerPaiement
                     'description' => 'Fonds libérés après double confirmation',
                 ]);
 
-                // Passer la mission en CONFIRMEE
-                $mission = Mission::whereKey($paiement->mission_id)->firstOrFail();
-                $mission->statut = StatutMission::Confirmee;
-                $mission->date_cloture = now();
-                $mission->save();
+                event(new PaiementCloture((int) $paiement->mission_id));
             }
 
             return $paiement;

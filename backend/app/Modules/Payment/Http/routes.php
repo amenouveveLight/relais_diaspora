@@ -19,4 +19,4 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 // Webhook PSP (sans authentification)
-Route::post('/webhooks/psp', [WebhookPspController::class, 'traiter']);
+Route::post('/webhooks/psp', [WebhookPspController::class, 'traiter'])->name('api.payment.webhook');

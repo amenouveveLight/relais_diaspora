@@ -2,8 +2,6 @@
 
 namespace App\Modules\Requests\Infrastructure\Models;
 
-use App\Modules\Identity\Infrastructure\Models\ProfilIntervenant;
-use App\Modules\Identity\Infrastructure\Models\Utilisateur;
 use App\Modules\Requests\Domain\UsageFichier;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,8 +21,6 @@ use Illuminate\Support\Carbon;
  * @property Carbon $date_depot
  * @property EtapeMission|null $etape
  * @property Offre|null $offre
- * @property ProfilIntervenant|null $profil
- * @property Utilisateur $deposant
  */
 class Fichier extends Model
 {
@@ -56,17 +52,5 @@ class Fichier extends Model
     public function offre(): BelongsTo
     {
         return $this->belongsTo(Offre::class, 'offre_id', 'id_offre');
-    }
-
-    /** @return BelongsTo<ProfilIntervenant, $this> */
-    public function profil(): BelongsTo
-    {
-        return $this->belongsTo(ProfilIntervenant::class, 'profil_id', 'id_profil');
-    }
-
-    /** @return BelongsTo<Utilisateur, $this> */
-    public function deposant(): BelongsTo
-    {
-        return $this->belongsTo(Utilisateur::class, 'depose_par', 'id_utilisateur');
     }
 }

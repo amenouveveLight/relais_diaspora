@@ -40,12 +40,10 @@ it('refuse tout couple de statuts hors de la machine à états', function () {
     foreach (StatutMission::cases() as $de) {
         foreach (StatutMission::cases() as $vers) {
             $cle = $de->value.':'.$vers->value;
-            if (in_array($cle, $transitionsAutorisees, true)) {
-                continue;
+            if (! in_array($cle, $transitionsAutorisees, true)) {
+                expect(TransitionMission::estTransitionValide($de, $vers))
+                    ->toBeFalse("{$cle} ne doit pas être permis.");
             }
-
-            expect(TransitionMission::estTransitionValide($de, $vers))
-                ->toBeFalse("{$cle} ne doit pas être permis.");
         }
     }
 });

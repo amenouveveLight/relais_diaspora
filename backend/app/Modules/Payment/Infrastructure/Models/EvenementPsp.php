@@ -2,6 +2,7 @@
 
 namespace App\Modules\Payment\Infrastructure\Models;
 
+use App\Modules\Payment\Infrastructure\Database\Factories\EvenementPspFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -38,8 +39,8 @@ final class EvenementPsp extends Model
         ];
     }
 
-    protected static function newFactory(): \App\Modules\Payment\Infrastructure\Database\Factories\EvenementPspFactory
+    protected static function newFactory(): EvenementPspFactory
     {
-        return \App\Modules\Payment\Infrastructure\Database\Factories\EvenementPspFactory::new();
+        return EvenementPspFactory::new();
     }
 }

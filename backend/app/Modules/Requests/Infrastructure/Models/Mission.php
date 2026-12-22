@@ -3,6 +3,7 @@
 namespace App\Modules\Requests\Infrastructure\Models;
 
 use App\Modules\Requests\Domain\StatutMission;
+use Database\Factories\MissionFactory;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -84,8 +85,8 @@ class Mission extends Model
         return $this->hasMany(EtapeMission::class, 'mission_id', 'id_mission');
     }
 
-    protected static function newFactory(): \Database\Factories\MissionFactory
+    protected static function newFactory(): MissionFactory
     {
-        return \Database\Factories\MissionFactory::new();
+        return MissionFactory::new();
     }
 }

@@ -4,6 +4,4 @@ namespace App\Modules\Payment\Domain;
 
 use RuntimeException;
 
-final class UtilisateurNonAutoriseException extends RuntimeException
-{
-}
+final class UtilisateurNonAutoriseException extends RuntimeException {}

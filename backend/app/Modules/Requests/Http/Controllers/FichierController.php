@@ -3,6 +3,7 @@
 namespace App\Modules\Requests\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\Domain\LecteurUtilisateur;
 use App\Modules\Requests\Application\StockerFichier;
 use App\Modules\Requests\Domain\UsageFichier;
 use App\Modules\Requests\Http\Requests\DeposerFichierRequest;
@@ -11,7 +12,7 @@ use App\Modules\Requests\Infrastructure\Models\Offre;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class FichierController extends Controller
 {
@@ -21,8 +22,6 @@ final class FichierController extends Controller
         DeposerFichierRequest $validation,
         StockerFichier $stocker,
     ): JsonResponse {
-        $validation->validate($request->all());
-
         $offreModel = Offre::findOrFail($offre);
         $utilisateurId = (int) $request->user()->getAuthIdentifier();
 
@@ -55,20 +54,19 @@ final class FichierController extends Controller
         Request $request,
         DeposerFichierRequest $validation,
         StockerFichier $stocker,
+        LecteurUtilisateur $lecteurUtilisateur,
     ): JsonResponse {
-        $validation->validate($request->all());
-
         $utilisateurId = (int) $request->user()->getAuthIdentifier();
-        $profil = $request->user()->profilIntervenant;
+        $profilId = $lecteurUtilisateur->profilIntervenantIdDe($utilisateurId);
 
-        if ($profil === null) {
+        if ($profilId === null) {
             return response()->json(['message' => 'Aucun profil intervenant trouvé.'], 404);
         }
 
         $metadata = $stocker->executer($request->file('fichier'));
 
         $fichier = Fichier::create([
-            'profil_id' => $profil->id_profil,
+            'profil_id' => $profilId,
             'usage' => UsageFichier::from($request->input('usage')),
             'type_mime' => $metadata['type_mime'],
             'taille' => $metadata['taille'],
@@ -86,12 +84,14 @@ final class FichierController extends Controller
         ], 201);
     }
 
-    public function telecharger(Request $request, int $fichier): BinaryFileResponse
-    {
+    public function telecharger(
+        Request $request,
+        int $fichier,
+        LecteurUtilisateur $lecteurUtilisateur,
+    ): StreamedResponse {
         $fichierModel = Fichier::findOrFail($fichier);
         $utilisateurId = (int) $request->user()->getAuthIdentifier();
         $role = $request->user()->role->value;
-
         $autorise = false;
 
         if ($fichierModel->etape_id !== null) {
@@ -102,11 +102,11 @@ final class FichierController extends Controller
         } elseif ($fichierModel->offre_id !== null) {
             $offre = $fichierModel->offre;
             $demande = $offre->demande;
-            $autorise = (int) $demande->client_id === $utilisateurId
+            $autorise = (int) $demande->demandeur_id === $utilisateurId
                 || (int) $offre->intervenant_id === $utilisateurId;
         } elseif ($fichierModel->profil_id !== null) {
-            $profil = $fichierModel->profil;
-            $autorise = (int) $profil->utilisateur_id === $utilisateurId
+            $proprietaireId = $lecteurUtilisateur->proprietaireProfilIntervenant((int) $fichierModel->profil_id);
+            $autorise = $proprietaireId === $utilisateurId
                 || $role === 'RESPONSABLE';
         }
 
@@ -114,7 +114,9 @@ final class FichierController extends Controller
             abort(404);
         }
 
-        return Storage::disk('private')->download($fichierModel->nom_stockage)
-            ->header('X-Content-Type-Options', 'nosniff');
+        $response = Storage::disk('private')->download($fichierModel->nom_stockage);
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+
+        return $response;
     }
 }

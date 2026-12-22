@@ -14,7 +14,7 @@ final class OffreFactory extends Factory
     public function definition(): array
     {
         return [
-            'demande_id' => \Database\Factories\DemandeFactory::new(),
+            'demande_id' => DemandeFactory::new(),
             'intervenant_id' => Utilisateur::factory(),
             'proposition' => fake()->sentence(),
             'montant' => fake()->numberBetween(5000, 50000),

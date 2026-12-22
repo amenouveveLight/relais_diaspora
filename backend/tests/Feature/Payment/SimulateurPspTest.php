@@ -2,26 +2,19 @@
 
 namespace Tests\Feature\Payment;
 
-use App\Modules\Identity\Infrastructure\Models\Utilisateur;
-use App\Modules\Payment\Application\InitierPaiement;
 use App\Modules\Payment\Domain\StatutPaiement;
-use App\Modules\Payment\Infrastructure\Models\Paiement;
 use App\Modules\Payment\Infrastructure\Services\PspSignatureService;
-use App\Modules\Requests\Domain\StatutMission;
 use App\Modules\Requests\Infrastructure\Models\Mission;
-use Database\Factories\DemandeFactory;
-use Database\Factories\MissionFactory;
-use Database\Factories\OffreFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Tests\Helpers\PaymentTestHelper;
 use Tests\TestCase;
 
 final class SimulateurPspTest extends TestCase
 {
+    use PaymentTestHelper;
     use RefreshDatabase;
-
-    private InitierPaiement $initierPaiement;
 
     private PspSignatureService $signatureService;
 
@@ -29,16 +22,21 @@ final class SimulateurPspTest extends TestCase
     {
         parent::setUp();
 
-        $this->initierPaiement = $this->app->make(InitierPaiement::class);
         $this->signatureService = $this->app->make(PspSignatureService::class);
 
         // Mock HTTP pour le webhook
         Http::fake();
     }
 
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+    }
+
     public function test_simulateur_scenario_succes_envoie_deux_webhooks(): void
     {
         // 1. Créer une mission et un paiement
+        /** @var Mission $mission */
         $mission = $this->creerMissionAvecPaiement();
         $paiement = $mission->paiement;
 
@@ -72,6 +70,7 @@ final class SimulateurPspTest extends TestCase
 
     public function test_simulateur_scenario_echec_envoie_webhook_refus(): void
     {
+        /** @var Mission $mission */
         $mission = $this->creerMissionAvecPaiement();
         $paiement = $mission->paiement;
 
@@ -90,6 +89,7 @@ final class SimulateurPspTest extends TestCase
 
     public function test_simulateur_scenario_rejeu_envoie_meme_webhook_deux_fois(): void
     {
+        /** @var Mission $mission */
         $mission = $this->creerMissionAvecPaiement();
         $paiement = $mission->paiement;
 
@@ -109,7 +109,6 @@ final class SimulateurPspTest extends TestCase
 
             return $request['type'] === 'FONDS_CONFIRMES';
         });
-
         $this->assertCount(2, $eventIds);
         $this->assertEquals($eventIds[0], $eventIds[1], 'Les deux webhooks doivent avoir le même event_id');
     }
@@ -117,6 +116,7 @@ final class SimulateurPspTest extends TestCase
     public function test_simulateur_avec_reference_inexistante_echoue(): void
     {
         // Créer d'abord un paiement pour que la table existe
+        /** @var Mission $mission */
         $mission = $this->creerMissionAvecPaiement();
 
         $this->artisan('psp:simuler', [
@@ -127,6 +127,7 @@ final class SimulateurPspTest extends TestCase
 
     public function test_simulateur_sans_reference_utilise_dernier_paiement(): void
     {
+        /** @var Mission $mission */
         $mission = $this->creerMissionAvecPaiement();
         $paiement = $mission->paiement;
 
@@ -161,6 +162,7 @@ final class SimulateurPspTest extends TestCase
 
     public function test_webhook_inclut_entetes_requis(): void
     {
+        /** @var Mission $mission */
         $mission = $this->creerMissionAvecPaiement();
         $paiement = $mission->paiement;
 
@@ -181,6 +183,7 @@ final class SimulateurPspTest extends TestCase
 
     public function test_event_id_est_uuid(): void
     {
+        /** @var Mission $mission */
         $mission = $this->creerMissionAvecPaiement();
         $paiement = $mission->paiement;
 
@@ -196,42 +199,5 @@ final class SimulateurPspTest extends TestCase
 
             return $eventId !== null && Str::isUuid($eventId);
         });
-    }
-
-    private function creerMissionAvecPaiement(): Mission
-    {
-        $client = Utilisateur::factory()->create();
-        $intervenant = Utilisateur::factory()->create();
-
-        $demande = DemandeFactory::new()->create([
-            'demandeur_id' => $client->id_utilisateur,
-        ]);
-
-        $mission = MissionFactory::new()->create([
-            'demande_id' => $demande->id_demande,
-            'client_id' => $client->id_utilisateur,
-            'intervenant_id' => $intervenant->id_utilisateur,
-            'statut' => StatutMission::Attribuee,
-        ]);
-
-        $offre = OffreFactory::new()->create([
-            'demande_id' => $demande->id_demande,
-            'intervenant_id' => $intervenant->id_utilisateur,
-            'montant' => 15000,
-        ]);
-
-        $mission->offre_id = $offre->id_offre;
-        $mission->save();
-
-        $cleIdempotence = Str::uuid()->toString();
-        $paiement = $this->initierPaiement->executer(
-            $mission->id_mission,
-            $client->id_utilisateur,
-            $cleIdempotence
-        );
-
-        $mission->refresh();
-
-        return $mission;
     }
 }

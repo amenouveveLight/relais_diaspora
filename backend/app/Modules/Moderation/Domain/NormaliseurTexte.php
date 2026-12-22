@@ -60,11 +60,11 @@ final class NormaliseurTexte
             '/(?<![\pL\pN])\+?[0-9oOil|sbz][0-9oOil|sbz .-]{6,}[0-9oOil|sbz](?![\pL\pN])/iu',
             static function (array $correspondance): string {
                 $candidat = preg_replace('/[+ .-]/', '', mb_strtolower($correspondance[0]));
-                if (! preg_match('/[oil|sbz]/i', $candidat ?? '')) {
+                if (! preg_match('/[oil|sbz]/i', $candidat)) {
                     return $correspondance[0];
                 }
 
-                $numero = strtr($candidat ?? '', [
+                $numero = strtr($candidat, [
                     'o' => '0',
                     'i' => '1',
                     'l' => '1',
@@ -103,11 +103,6 @@ final class NormaliseurTexte
         $texte = trim($texte);
 
         return $texte;
-    }
-
-    private static function convertirLeetspeak(string $texte): string
-    {
-        return strtr($texte, self::LEETSPEAK_MAP);
     }
 
     private static function convertirChiffresEnLettres(string $texte): string

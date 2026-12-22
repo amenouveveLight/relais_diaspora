@@ -77,7 +77,7 @@ final class AnalyserTexte implements AnalyseurTexteModeration
             'utilisateur_id' => $utilisateurId,
             'type_contenu' => $typeContenu,
             'contenu_id' => $contenuId,
-            'type_detection' => $detections[0]?->value ?? null,
+            'type_detection' => $detections[0]->value,
             'score' => $score,
             'texte_original' => $texteOriginal,
             'texte_normalise' => $texteNormalise,

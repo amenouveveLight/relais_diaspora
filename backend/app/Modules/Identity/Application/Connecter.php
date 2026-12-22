@@ -2,6 +2,7 @@
 
 namespace App\Modules\Identity\Application;
 
+use App\Modules\Identity\Domain\FinaliteOtp;
 use App\Modules\Identity\Infrastructure\Models\Utilisateur;
 use Illuminate\Support\Facades\Hash;
 
@@ -23,6 +24,6 @@ final class Connecter
             return;
         }
 
-        $this->emettreOtp->executer($utilisateur);
+        $this->emettreOtp->executer($utilisateur->id_utilisateur, FinaliteOtp::Inscription);
     }
 }

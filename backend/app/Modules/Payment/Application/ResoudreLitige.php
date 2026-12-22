@@ -2,15 +2,15 @@
 
 namespace App\Modules\Payment\Application;
 
+use App\Modules\Identity\Domain\LecteurRoleUtilisateur;
 use App\Modules\Identity\Domain\Role;
-use App\Modules\Identity\Infrastructure\Models\Utilisateur;
+use App\Modules\Payment\Domain\PaiementCloture;
+use App\Modules\Payment\Domain\PaiementRembourse;
 use App\Modules\Payment\Domain\StatutPaiement;
 use App\Modules\Payment\Domain\TransitionPaiementInterdite;
 use App\Modules\Payment\Infrastructure\Models\Ecriture;
 use App\Modules\Payment\Infrastructure\Models\Litige;
 use App\Modules\Payment\Infrastructure\Models\Paiement;
-use App\Modules\Requests\Domain\StatutMission;
-use App\Modules\Requests\Infrastructure\Models\Mission;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
@@ -19,6 +19,8 @@ final class ResoudreLitige
     public const DECISION_VERSER = 'VERSER';
 
     public const DECISION_REMBOURSER = 'REMBOURSER';
+
+    public function __construct(private readonly LecteurRoleUtilisateur $lecteurRoleUtilisateur) {}
 
     /**
      * @throws ModelNotFoundException
@@ -30,9 +32,7 @@ final class ResoudreLitige
             $litige = Litige::whereKey($litigeId)->lockForUpdate()->firstOrFail();
 
             // Vérifier que le décideur est un RESPONSABLE
-            $decideur = Utilisateur::whereKey($decideParId)->firstOrFail();
-            $roleValue = $decideur->role instanceof \BackedEnum ? $decideur->role->value : $decideur->role;
-            if ($roleValue !== Role::Responsable->value) {
+            if ($this->lecteurRoleUtilisateur->roleDe($decideParId) !== Role::Responsable) {
                 throw new \RuntimeException('Seul un RESPONSABLE peut résoudre un litige');
             }
 
@@ -57,11 +57,7 @@ final class ResoudreLitige
                     'description' => 'Fonds libérés suite à décision de litige',
                 ]);
 
-                // Passer la mission en CONFIRMEE
-                $mission = Mission::whereKey($paiement->mission_id)->firstOrFail();
-                $mission->statut = StatutMission::Confirmee;
-                $mission->date_cloture = now();
-                $mission->save();
+                event(new PaiementCloture((int) $paiement->mission_id));
             } elseif ($decision === self::DECISION_REMBOURSER) {
                 // Rembourser → REMBOURSEMENT, REMBOURSE
                 $paiement->statut->verifierTransition(StatutPaiement::Rembourse);
@@ -76,11 +72,7 @@ final class ResoudreLitige
                     'description' => 'Remboursement suite à décision de litige',
                 ]);
 
-                // Passer la mission en ANNULEE
-                $mission = Mission::whereKey($paiement->mission_id)->firstOrFail();
-                $mission->statut = StatutMission::Annulee;
-                $mission->date_cloture = now();
-                $mission->save();
+                event(new PaiementRembourse((int) $paiement->mission_id));
             } else {
                 throw new \InvalidArgumentException('Décision invalide');
             }

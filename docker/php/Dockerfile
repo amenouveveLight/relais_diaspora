@@ -7,6 +7,8 @@ RUN apk add --no-cache postgresql-dev libzip-dev icu-dev libpng-dev libjpeg-turb
     && docker-php-ext-enable redis \
     && apk del $PHPIZE_DEPS
 
+RUN docker-php-ext-install exif
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 ARG UID=1000
