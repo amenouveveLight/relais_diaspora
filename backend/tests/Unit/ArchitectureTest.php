@@ -13,16 +13,6 @@ foreach ($modules as $module) {
         ->expect("{$ns}\\Application")
         ->not->toUse("{$ns}\\Http");
 
-    // SKIP temporaire : Requests utilise le domaine d'autres modules pour des dependances legitimes
-    if ($module === 'Requests') {
-        continue;
-    }
-
-    // SKIP temporaire : Payment utilise le domaine d'autres modules pour les transactions
-    if ($module === 'Payment') {
-        continue;
-    }
-
     $interdits = [];
     foreach (array_diff($modules, [$module]) as $autre) {
         foreach (['Application', 'Infrastructure', 'Http'] as $couche) {
